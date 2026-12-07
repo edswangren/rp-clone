@@ -5,8 +5,11 @@
   "license": "UNLICENSED",
   "engines": { "node": ">=22.8" },
   "scripts": {
-    "test": "node --test \"model/*.test.js\"",
+    "test": "node --test \"model/*.test.js\" \"app/*.test.js\"",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \"model/*.test.js\"",
-    "flatten": "python3 -I tools/flatten.py data/raw/export/rp-training-data.json data/raw/sets.csv"
+    "flatten": "python3 -I tools/flatten.py data/raw/export/rp-training-data.json data/raw/sets.csv",
+    "build": "node tools/build-site.js",
+    "start": "node tools/serve.js",
+    "backup": "node tools/make-backup.js"
   }
 }
