@@ -14,7 +14,7 @@ Free reimplementation of RP Hypertrophy's weekly weight/rep prescription. Start 
 - `model/SPEC.md` is the contract and `model/progression.js` is the reference. Change them together. A rule change must keep `model/replay.test.js` at or above its asserted accuracy.
 - `progression.js` stays dependency-free: one global `RP`, no `import`/`export` (it must paste into Google Apps Script). Export-format parsing belongs in `model/rp-export.js`, not in `progression.js`.
 - Describe progression in RIR terms: each week is one step harder (+1 rep ≈ −1 RIR ≈ +2.5% load). Never call RIR "ignored"; the user rejects that framing.
-- Stay faithful to RP's observed behavior. Skipped sets never progress. Product choices listed under "Undecided" in SPEC §13 belong to the user: ask, don't decide.
+- Stay faithful to RP's observed behavior. Skipped sets never progress. Keep app logic (source-week choice, display, set counts) out of the model; see SPEC §13. Ask the user before making new product decisions.
 - Never commit `data/raw/` (personal training data) or `research/sources/` (third-party text). Both are gitignored.
 - The user has cancelled RP. The export in `data/raw/export/` is final; there is no RP app to query.
 - `archive/` is history only; don't build on it.

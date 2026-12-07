@@ -34,4 +34,4 @@ Assume the next meso repeats this structure (`32108`, 4 days, same list) unless 
 
 ## Open questions
 
-`model/SPEC.md §13`, including product decisions that need the user (unfinished source weeks, presenting a weight with no rep target, week-1 set counts).
+`model/SPEC.md §13`, plus app-layer decisions already made (fallback source week, show target RIR when there is no rep target, default 3 sets in week 1).

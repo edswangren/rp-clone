@@ -190,7 +190,7 @@ Min = CEILING(W0*0.875, 0.25);  Max = FLOOR(W0*(1 + k*MIN(5, R0 − offset − 5
 - Max can fall below W0. Example: R0 = 5 with offset 2 gives Max = 0.95·W0.
 
 **Source week not completed for this slot:** no targets.
-- There is no fallback to earlier weeks of the old meso. Whether to add a flagged fallback is undecided (§13).
+- There is no fallback to earlier weeks of the old meso. Fallback to an earlier completed week is the caller's choice (§13).
 
 **Week-1 set count.** RP does **not** carry the source week's count over.
 - Every seeded week-1 slot (44 across the copy and Meso 3) got 2 or 3 sets, whatever the source had (3, 4 or 5 sets in the copy's source week; 2 or 3 in Meso 3's).
@@ -414,11 +414,10 @@ Label   =LET(d,Rlog+(Wlog/A2-1)/0.025-B2,IF(ABS(d)<1E-9,"maintain",IF(d>0,"incre
 6. **kg units.** Untested; all data is lb.
 7. **Week-1 and deload set counts.** RP's per-muscle-group logic is not identifiable (§6, §7); the defaults are placeholders.
 
-### Undecided: needs the user
+### Decided: app layer, not the model (user, 2026-12-06)
 
-These are product choices, not facts about RP. The model currently does the RP-strict thing in each case.
+The model stays as is; it takes these as inputs. They are app decisions:
 
-1. **Seed source week unfinished, or the slot was skipped in it.** RP-strict: week 1 is blank (mode `none`). Alternative: fall back to the latest completed week of the previous meso, and flag the targets as a fallback.
-2. **Offset for such a fallback.** Keep `seed.offset`, or adjust it for the fallback week's RIR (e.g. 2 from RIR 0, 3 from RIR 1, per the two observations in §6)?
-3. **A weight with a blank rep target** (R0 < 5 back-off, a rep target below 5, or a user weight outside [Min, Max]). Show the weight alone, show a hint (e.g. "as many as RIR allows"), or show the nearest valid target?
-4. **Week-1 set-count policy.** RP gives 2–3 sets regardless of the source (§6). Options: 2 compounds / 3 accessories (40/44), copy the source count (the current default; not RP), or ask the user per exercise.
+1. **Unfinished or skipped source week.** Skipping is normal. The app picks the latest week in which the slot was completed and passes that as the source (`seed.week`, or history for normal weeks, where `findSource` already falls back).
+2. **A weight with no rep target.** The app shows the weight with the week's target RIR in place of reps, as RP does.
+3. **Week-1 set count.** The app defaults to 3 sets per exercise and the user adjusts it; it is passed as `setCount`.
