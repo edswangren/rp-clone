@@ -22,6 +22,8 @@ test('constants match the fitted model', () => {
   assert.equal(M.DELOAD_FIRST_HALF_FRAC, 0.9);
   assert.equal(M.DELOAD_SECOND_HALF_FRAC, 0.5);
   assert.equal(M.DEFAULT_SEED_OFFSET, 2);
+  assert.equal(M.DEFAULT_DAYS_PER_WEEK, 4);
+  assert.equal(M.DEFAULT_DAY_INDEX, 1);
 });
 
 test('mround: nearest multiple, halves up, float-safe', () => {
@@ -464,17 +466,164 @@ test('prescribeWeek: repeated-RIR weeks still step +1 rep-equivalent (fixed week
   assert.equal(a.rir, 3); assert.equal(b.rir, 2);
 });
 
+// ------------------------------------------------------------------ coercion, increments, load-less, overrides
+
+test('toNum: CSV / sheet cells', () => {
+  assert.equal(M.toNum('80'), 80);
+  assert.equal(M.toNum(' 82.5 '), 82.5);
+  assert.equal(M.toNum(12), 12);
+  assert.equal(M.toNum('0'), 0);
+  assert.equal(M.toNum(''), null);
+  assert.equal(M.toNum(null), null);
+  assert.equal(M.toNum(undefined), null);
+  assert.equal(M.toNum('abc'), null);
+  assert.equal(M.toNum(NaN), null);
+});
+
+test('normalizeHistory: coerces numeric fields, keeps others, does not mutate', () => {
+  assert.deepEqual(M.normalizeHistory(), []);
+  assert.deepEqual(M.normalizeHistory(null), []);
+  const raw = [{ week: '2', setPos: '1', weight: '80', reps: '12', status: 'complete', note: 'x' },
+    { week: '2', setPos: '2', weight: '', reps: '-1', status: 'skipped' }];
+  const out = M.normalizeHistory(raw);
+  assert.deepEqual(out, [{ week: 2, setPos: 1, weight: 80, reps: 12, status: 'complete', note: 'x' },
+    { week: 2, setPos: 2, weight: null, reps: -1, status: 'skipped' }]);
+  assert.equal(raw[0].week, '2');
+  assert.notEqual(out[0], raw[0]);
+});
+
+test('resolveIncrement: number, function, default, invalid', () => {
+  assert.equal(M.resolveIncrement(2.5, 'barbell', 100), 2.5);
+  assert.equal(M.resolveIncrement(undefined, 'dumbbell', 20), 2.5);
+  assert.equal(M.resolveIncrement(null, 'machine', 200), 5);
+  const f = (eq, w0) => (eq === 'dumbbell' ? 1 : w0 >= 100 ? 10 : 2);
+  assert.equal(M.resolveIncrement(f, 'dumbbell', 40), 1);
+  assert.equal(M.resolveIncrement(f, 'barbell', 135), 10);
+  assert.equal(M.resolveIncrement(f, 'barbell', 45), 2);
+  assert.equal(M.resolveIncrement(() => undefined, 'cable', 30), 5);   // function may defer to the default
+  assert.throws(() => M.resolveIncrement(undefined, 'bodyweight', 196), RangeError);
+  assert.throws(() => M.resolveIncrement(0, 'barbell', 100), /positive/);
+  assert.throws(() => M.resolveIncrement(-5, 'barbell', 100), RangeError);
+  assert.throws(() => M.resolveIncrement(() => NaN, 'barbell', 100), RangeError);
+});
+
+test('omitted increment defaults by equipment (named or guessed) instead of NaN', () => {
+  assert.deepEqual(M.nextSetTarget({ w0: 190, r0: 11 }), M.nextSetTarget({ w0: 190, r0: 11, increment: 5 }));  // no name -> barbell
+  assert.equal(M.nextSetTarget({ w0: 190, r0: 11, exercise: 'Barbell Squat (High Bar)' }).weight, 195);
+  assert.equal(M.nextSetTarget({ w0: 25, r0: 12, exercise: 'Dumbbell Lateral Raise' }).weight, 25);   // 25.6 on a 2.5 grid
+  assert.equal(M.nextSetTarget({ w0: 20, r0: 12, exercise: 'Dumbbell Lateral Raise' }).weight, 20);   // 20.5 -> 20
+  assert.equal(M.nextSetTarget({ w0: 145, r0: 10, exercise: 'Leg Press' }).weight, 147.5);
+  assert.equal(M.nextSetTarget({ w0: 145, r0: 10, equipment: 'barbell', exercise: 'Leg Press' }).weight, 150);
+  assert.equal(M.nextSetTarget({ w0: 355, r0: 4, exercise: 'Deadlift' }).weight, 335);
+  assert.equal(M.nextSetTarget({ w0: 40, r0: 10, exercise: 'Dumbbell Curl', increment: (eq) => (eq === 'dumbbell' ? 1 : 5) }).weight, 41);
+  assert.deepEqual(M.deloadSetTarget({ w0: 215, r0: 10, half: 'first', exercise: 'Bench Press (Medium Grip)' }), { weight: 195, reps: 7, min: 170.75, max: 204.75 });
+  assert.equal(M.deloadSetTarget({ w0: 25, r0: 10, half: 'first', exercise: 'Dumbbell Curl' }).weight, 22.5);
+  assert.equal(M.deloadSetTarget({ w0: 80, r0: 14, half: 'second' }).weight, 40);
+  assert.equal(M.deloadSetTarget({ w0: 41, r0: 10, half: 'second', increment: () => 0.5 }).weight, 20.5);
+  // a loaded set on 'bodyweight' equipment has no default increment
+  assert.throws(() => M.nextSetTarget({ w0: 100, r0: 8, equipment: 'bodyweight', bodyweight: false }), RangeError);
+  // name-guessed bodyweight works without bodyweight: true
+  assert.deepEqual(M.nextSetTarget({ w0: 196, r0: 7, exercise: 'Pullup (Wide Grip)' }), { weight: 196, reps: 8, min: 196, max: 196 });
+  assert.equal(M.deloadSetTarget({ w0: 195, r0: 12, half: 'second', exercise: 'Pullup (Normal Grip)' }).weight, 195);
+  assert.equal(M.seedSetTarget({ w0: 195, r0: 11, exercise: 'Pullup (Normal Grip)', bodyweightNow: 200 }).weight, 200);
+  // bodyweight: false overrides a bodyweight-looking name
+  assert.equal(M.nextSetTarget({ w0: 45, r0: 10, exercise: 'Weighted Dip', bodyweight: false, increment: 2.5 }).weight, 45);
+});
+
+test('w0 = 0 is load-less: reps +1, no load term', () => {
+  assert.deepEqual(M.nextSetTarget({ w0: 0, r0: 10, exercise: 'Cable Fly' }), { weight: 0, reps: 11, min: 0, max: 0 });
+  assert.deepEqual(M.nextSetTarget({ w0: 0, r0: 10, skipped: true }), { weight: 0, reps: 10, min: 0, max: 0 });
+  assert.deepEqual(M.nextSetTarget({ w0: 0, r0: 4 }), { weight: 0, reps: null, min: null, max: null });
+  assert.equal(M.expectedReps(0, 0, 10, 1), 11);
+  assert.equal(M.expectedReps(5, 0, 10, 1), 11);
+  assert.equal(M.repsAtWeight({ w: 0, w0: 0, r0: 10 }), 11);
+  assert.equal(M.overloadLabel({ weight: 0, reps: 11, w0: 0, r0: 10 }), 'increase');
+  assert.equal(M.overloadLabel({ weight: 0, reps: 10, w0: 0, r0: 10 }), 'maintain');
+  assert.equal(M.overloadLabel({ weight: 0, reps: 9, w0: 0, r0: 10 }), 'decrease');
+  assert.deepEqual(M.deloadSetTarget({ w0: 0, r0: 10, half: 'first' }), { weight: 0, reps: 5, min: 0, max: 0 });
+  assert.deepEqual(M.seedSetTarget({ w0: 0, r0: 10 }), { weight: 0, reps: 8, min: 0, max: 0 });
+  const r = M.prescribeWeek({ history: [set(1, 1, 0, 12), set(1, 2, 0, 10)], week: 2, microRirs: '32108', exercise: 'Leg Press' });
+  assert.deepEqual(r.sets.map((s) => [s.weight, s.reps]), [[0, 13], [0, 11]]);
+});
+
+test('prescribeWeek: stepOverrides table (F) and blank stepPct', () => {
+  const h = [set(1, 1, 125, 11)];
+  const base = { history: h, week: 2, microRirs: '32108', exercise: 'Bench Press (Close Grip)' };
+  assert.equal(M.prescribeWeek(base).sets[0].weight, 125);                              // 1.9% default table
+  assert.equal(M.prescribeWeek({ ...base, stepOverrides: {} }).sets[0].weight, 130);   // no overrides -> 2.5%
+  assert.equal(M.prescribeWeek({ ...base, stepPct: '' }).sets[0].weight, 125);         // blank cell -> table
+  assert.equal(M.prescribeWeek({ ...base, stepPct: '0.025' }).sets[0].weight, 130);
+  const dl = { history: [set(1, 1, 200, 8)], week: 2, microRirs: '32108', exercise: 'Deadlift' };
+  assert.equal(M.prescribeWeek({ ...dl, stepOverrides: { Deadlift: 0.05 } }).sets[0].weight, 210);
+  assert.equal(M.prescribeWeek({ ...dl, stepOverrides: { Deadlift: 0.05 }, stepPct: 0.025 }).sets[0].weight, 205); // stepPct wins
+});
+
+test('prescribeWeek: increment as a function (G)', () => {
+  const h = [set(1, 1, 40, 10), set(1, 2, 40, 9)];
+  const r = M.prescribeWeek({ history: h, week: 2, microRirs: '32108', exercise: 'Dumbbell Curl', increment: (eq, w0) => (eq === 'dumbbell' && w0 < 50 ? 1 : 5) });
+  assert.deepEqual(r.sets.map((s) => [s.weight, s.reps]), [[41, 10], [41, 9]]);
+});
+
+test('prescribeWeek: numeric strings are coerced (C)', () => {
+  const h = [{ week: '1', setPos: '1', weight: '80', reps: '12', status: 'complete' },
+    { week: '1', setPos: '2', weight: '80', reps: '9', status: 'complete' },
+    { week: '1', setPos: '3', weight: '', reps: '', status: 'ready' }];
+  const r = M.prescribeWeek({ history: h, week: '2', microRirs: 32108, exercise: 'Dumbbell Press (Flat)', setCount: '3' });
+  assert.equal(r.week, 2); assert.equal(r.mode, 'progress'); assert.equal(r.sourceWeek, 1);
+  assert.deepEqual(r.sets.map((s) => [s.weight, s.reps, s.extra]), [[80, 13, false], [80, 10, false], [80, null, true]]);
+  // equal to the numeric call
+  const num = M.prescribeWeek({ history: M.normalizeHistory(h), week: 2, microRirs: '32108', exercise: 'Dumbbell Press (Flat)', setCount: 3 });
+  assert.deepEqual(r, num);
+  // deload with string day fields; bodyweight with a string bodyweight
+  const d = M.prescribeWeek({ history: h, week: '5', microRirs: '32108', exercise: 'Dumbbell Press (Flat)', dayIndex: '3', daysPerWeek: '4' });
+  assert.deepEqual(d.sets.map((s) => s.weight), [40, 40]);
+  const pu = [{ week: '1', setPos: '1', weight: '196', reps: '7', status: 'complete' }];
+  assert.equal(M.prescribeWeek({ history: pu, week: '2', microRirs: '32108', exercise: 'Pullup (Wide Grip)', bodyweightNow: '199' }).sets[0].weight, 199);
+  // blank setCount cell -> default
+  assert.equal(M.prescribeWeek({ history: h, week: 2, microRirs: '32108', exercise: 'Dumbbell Press (Flat)', setCount: '' }).sets.length, 2);
+  assert.throws(() => M.prescribeWeek({ history: h, week: 'x', microRirs: '32108' }), /outside microRirs/);
+});
+
+test('prescribeWeek: seed.week is required; string seed fields; blank offset -> default', () => {
+  const prev = [set(4, 1, 215, 10), set(4, 2, 215, 9)];
+  const p = { history: [], week: 1, microRirs: '32108', exercise: 'Bench Press (Medium Grip)' };
+  assert.throws(() => M.prescribeWeek({ ...p, seed: { history: prev } }), /seed\.week is required/);
+  assert.throws(() => M.prescribeWeek({ ...p, seed: { history: prev, week: '' } }), /seed\.week is required/);
+  const r = M.prescribeWeek({ ...p, seed: { history: prev, week: '4', offset: '' } });
+  assert.equal(r.sourceWeek, 4);
+  assert.deepEqual(r.sets.map((s) => s.reps), [8, 7]);
+  const r3 = M.prescribeWeek({ ...p, seed: { history: prev, week: 4, offset: '3' } });
+  assert.deepEqual(r3.sets.map((s) => s.reps), [7, 6]);
+  const r0 = M.prescribeWeek({ ...p, seed: { history: prev, week: 4, offset: 0 } });   // 0 is a valid offset
+  assert.deepEqual(r0.sets.map((s) => s.reps), [10, 9]);
+});
+
+test('prescribeWeek: every set carries w0, r0 and bump', () => {
+  const RIRS5 = '32108';
+  const keys = (r) => r.sets.map((s) => [s.w0, s.r0, s.bump]);
+  const h = [set(1, 1, 100, 10), set(1, 2, 100, 8)];
+  assert.deepEqual(keys(M.prescribeWeek({ history: h, week: 2, microRirs: RIRS5, setCount: 3 })), [[100, 10, 1], [100, 8, 1], [100, 8, 1]]);
+  assert.deepEqual(keys(M.prescribeWeek({ history: h, week: 3, microRirs: RIRS5 })), [[100, 10, 0], [100, 8, 0]]);   // repeat
+  assert.deepEqual(keys(M.prescribeWeek({ history: h, week: 5, microRirs: RIRS5 })), [[100, 10, 0], [100, 8, 0]]);   // deload
+  assert.deepEqual(keys(M.prescribeWeek({ week: 1, microRirs: RIRS5, seed: { history: h, week: 1, offset: 3 } })), [[100, 10, -3], [100, 8, -3]]);
+  assert.deepEqual(keys(M.prescribeWeek({ week: 2, microRirs: RIRS5, setCount: 1 })), [[null, null, null]]);       // none
+  // the replay's skipped-row rule: reps at the logged weight from the set's own w0/r0/bump
+  const t = M.prescribeWeek({ history: h, week: 2, microRirs: RIRS5 }).sets[0];
+  assert.equal(M.repsAtWeight({ w: 95, w0: t.w0, r0: t.r0, bump: t.bump, min: t.min, max: t.max }), 13);
+});
+
 // ------------------------------------------------------------------ packaging
 
-test('loads without module syntax (Apps Script / browser paste)', () => {
+test('loads without module syntax (Apps Script / browser paste): one global, RP', () => {
   const file = path.join(__dirname, 'progression.js');
   const src = fs.readFileSync(file, 'utf8');
   assert.ok(!/^\s*(import|export)\s/m.test(src), 'no import/export statements');
   const ctx = {};
   vm.runInNewContext(src, ctx, { filename: file });
-  assert.equal(typeof ctx.prescribeWeek, 'function');
-  assert.equal(ctx.nextSetTarget({ w0: 190, r0: 11, increment: 5 }).weight, 195);
-  assert.equal(ctx.module, undefined);
+  assert.deepEqual(Object.keys(ctx), ['RP']);
+  assert.equal(typeof ctx.RP.prescribeWeek, 'function');
+  assert.deepEqual(Object.keys(ctx.RP), Object.keys(M));
+  assert.equal(ctx.RP.nextSetTarget({ w0: 190, r0: 11, increment: 5 }).weight, 195);
 });
 
 test('model/index.js re-exports the API', () => {

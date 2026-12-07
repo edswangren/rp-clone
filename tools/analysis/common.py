@@ -8,8 +8,10 @@ def num(x):
     f = float(x)
     return int(f) if f == int(f) else f
 
-def load():
-    rows = list(csv.DictReader(open(CSV)))
+def load(include_nosets=False):
+    """Rows of sets.csv with numeric fields converted. Zero-set exercise rows (status 'nosets',
+    see tools/flatten.py) are dropped unless include_nosets is True."""
+    rows = [r for r in csv.DictReader(open(CSV)) if include_nosets or r['status'] != 'nosets']
     for r in rows:
         for k in ('week','day','exPos','setPos','bodyweight','weightTarget','weightTargetMin','weightTargetMax','repsTarget','weight','reps','jointPain'):
             r[k] = num(r[k])
@@ -17,6 +19,8 @@ def load():
     return rows
 
 def equip(name):
+    # Older heuristic used during the analysis. It differs from model/progression.js equipmentFromName
+    # (pulldown, thrusters, bulgarian, 'other'); the model is the source of truth.
     n = name.lower()
     if 'pullup' in n or 'pushup' in n or 'hanging' in n or 'v-up' in n: return 'bodyweight'
     if 'dumbbell' in n or 'thruster' in n: return 'dumbbell'

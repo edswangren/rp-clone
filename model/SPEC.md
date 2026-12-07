@@ -1,6 +1,6 @@
 # RP progression model — implementation spec
 
-This spec is language-neutral. The reference implementation is `model/progression.js` (pure functions, no dependencies) and the tests are in `model/*.test.js`. Run them with `npm test` (coverage: `npm run test:coverage`).
+This spec is language-neutral. The reference implementation is `model/progression.js` (pure functions, no dependencies, one global `RP`) and the tests are in `model/*.test.js`. `model/rp-export.js` is a Node-only adapter from RP's export JSON to model inputs (§1). Run the tests with `npm test`; `npm run test:coverage` also enforces 100 % line, branch and function coverage (Node ≥ 22.8).
 
 Evidence and per-rule hit counts are in `research/reports/04-progression-model.md`; this document does not repeat them.
 
@@ -20,10 +20,31 @@ Evidence and per-rule hit counts are in `research/reports/04-progression-model.m
 **Set record**
 - Fields: `week` (1-based), `setPos` (1-based), `weight`, `reps`, `status` (`complete` | `skipped` | `ready`).
 - For bodyweight exercises, `weight` is the bodyweight that day.
+- Numeric fields may be strings (CSV or sheet cells). `prescribeWeek` coerces them with `Number()`; blank → null (`toNum`, `normalizeHistory`).
+
+**What a slot's history must contain**
+- **Every row RP shows for the slot, including `skipped` and `ready` rows.** Completed rows drive the targets; the others are needed for the set count (§8) and the deload count (§7).
+- **Week N must be logged before week N+1 is prescribed.** If week N has no completed sets yet (not trained, or still `ready`), the source falls back to an earlier week and the mode is `repeat` (§3), which is what RP does after a skipped week. Prescribe a week only after the previous one is done.
+- **`status` is authoritative, not dates.** In the export the set's and the day's `finishedAt` disagree: 405 of 940 completed sets carry a different date from their day, 6 completed sets sit on days with no `finishedAt`, and all 186 skipped sets have a `finishedAt` too. Decide completed / skipped from `status` (plus reps > 0 and a weight), never from timestamps.
+- Units are lb throughout (§5).
 
 **Completed set**
 - `status = complete`, `reps > 0`, and `weight` is not null.
-- Weight 0 counts as a weight.
+- Weight 0 counts as a weight (load-less: see §4).
+
+**RP export mapping** (`model/rp-export.js`, Node only; `progression.js` does not depend on it)
+- Slot key = meso + day position + exercise name. `mapMeso` returns `slots`: a Map `"day|exercise"` → `{key, day, exercise, muscleGroupId, history, setCounts}`.
+- RP's 0-based week, day and set positions become 1-based.
+- `microRirs` is kept as a string; digit 8 = deload.
+- `status` is copied as is. Skipped rows have `reps = -1` and keep whatever weight the user typed.
+- The day's bodyweight is copied to every row; pass it as `bodyweightNow` (`bodyweightOn(meso, week, day)`).
+- `daysPerWeek = meso.days` (falls back to the highest day position seen).
+- **Zero-set exercises are kept.** RP can list an exercise with 0 sets (often in a deload). The slot still exists, with `setCounts[week] = 0` and no history rows for that week.
+- RP's stored targets are kept on each row for comparison: `weightTarget`, `weightTargetMin`, `weightTargetMax`, `repsTarget`, `label` (`progressiveOverload`).
+
+**Flattened CSV** (`tools/flatten.py` → `data/raw/sets.csv`)
+- One row per set.
+- A zero-set exercise gets **one row with `status = nosets`** and blank set fields (`setPos` through `setFinished`). Drop these rows when reading sets; `tools/analysis/common.py` `load()` does so unless asked not to.
 
 **microRirs**
 - One digit per week, each the target RIR. `8` = deload. Examples: `32108`, `33221108`.
@@ -36,7 +57,7 @@ Evidence and per-rule hit counts are in `research/reports/04-progression-model.m
 | Name | Value | Meaning |
 |---|---|---|
 | `k` (REP_PCT) | 0.025 | Load fraction worth one rep. Also the default weekly load step. |
-| `Step` | 0.025 | Weekly load step. Per-exercise override: **0.019** for `Bench Press (Close Grip)` and `JM Press`. |
+| `Step` | 0.025 | Weekly load step. Per-exercise overrides (`STEP_PCT_OVERRIDES`): **0.019** for `Bench Press (Close Grip)` and `JM Press`. These are **this user's observed values**, not RP constants; pass `stepOverrides` (a name → step map) to replace the table, or `stepPct` for one call. |
 | MIN_REPS | 5 | Below this, the rep target is blank. |
 | LOW_REP_BACKOFF | 0.95 | Load multiplier when R0 < 5. |
 | RANGE_MIN_FRAC | 0.875 | Bottom of the weight window. |
@@ -72,6 +93,8 @@ Evidence and per-rule hit counts are in `research/reports/04-progression-model.m
 
 **Skipped sets** are ignored. Sets the user added without a target do count.
 
+**Week not logged yet** counts as a gap: prescribing week N+1 before week N has completed sets gives `Skip` and mode `repeat` (§1).
+
 **No source** (exercise first appears, or nothing completed earlier in this meso)
 - No targets. The user picks, as in week 1.
 - This happens even if the exercise was logged on another day.
@@ -99,6 +122,8 @@ BW:    Min = Max = bodyweight_today
 - If the load rises about 2.5 %, reps stay the same: 190×11 → 195×11.
 - A two-increment jump costs about one rep: 325×7 → 335×7, because 6.77 rounds to 7.
 
+**Load-less source (W0 = 0)**, e.g. an empty machine: the load term `(1 − W/W0)/k` is taken as 0, so `W = 0`, `R = R0 + bump`, `Min = Max = 0`. Same as a bodyweight exercise whose bodyweight did not change. The R0 < 5 rule still applies (W = 0, reps blank). Labels use the same guard.
+
 **Missed target:** no special case.
 - Example: a target of 80×11 and a logged 80×9 gives next week 80×10. The source is the logged performance.
 
@@ -117,24 +142,43 @@ BW:    Min = Max = bodyweight_today
 
 Guard float noise with a 1e-9 epsilon. Example: 0.1 + 0.2 must MROUND to 0.3.
 
-## 5. Increments (`defaultIncrement`, keyed on W0) and equipment
+## 5. Units, increments (`defaultIncrement`, keyed on W0) and equipment
 
-| Equipment | Inc |
+**Units are lb.** All observed data, the constants that are weights (25, 150) and the default increments are lb. The percentage rules are unit-free, but **kg users must pass `increment`** (a number, or a function `(equipment, w0) => number`), otherwise loads round to lb plates.
+
+| Equipment | Inc (lb) |
 |---|---|
 | barbell (incl. bench variants, deadlift, JM press, thrusters) | 5 |
 | dumbbell (incl. Bulgarian split squat) | 2.5 if W0 ≤ 25, else 5 |
 | cable | 5 |
-| machine (pulldown) | 2.5 if W0 < 150, else 5 |
+| machine (pulldown, leg press, smith) | 2.5 if W0 < 150, else 5 |
 | bodyweight (pull-up, push-up, hanging…) | — (weight = bodyweight) |
-| unknown | 5 |
+| any other equipment string passed explicitly | 5 |
 
-- `equipmentFromName` guesses equipment from the exercise name.
-- **Expose both `Inc` and `Step` as per-exercise inputs**, because they are gym- and exercise-specific.
+**Equipment from the name** (`equipmentFromName`), first match wins:
+1. `pullup|pull-up|chinup|chin-up|pushup|push-up|hanging|dip` → bodyweight
+2. `cable` → cable
+3. `pulldown|machine|leg press|smith` → machine
+4. `dumbbell|bulgarian` → dumbbell
+5. anything else (including thrusters and unknown names) → **barbell**, so an unknown exercise gets increment 5 through the barbell row, not through an "unknown" case.
+
+Pass `equipment` (or `bodyweight: true/false`) when the guess is wrong.
+
+**Increment resolution** (`resolveIncrement`), used by every loaded per-set rule:
+- `increment` given as a number → used.
+- `increment` given as a function → called with `(equipment, W0)`; returning null/undefined falls through to the default.
+- omitted → `defaultIncrement(equipment, W0)`.
+- The result must be > 0, else a `RangeError` (e.g. a loaded set on `bodyweight` equipment, whose default is 0).
+
+**`tools/analysis/common.py` `equip()` differs.** It is an older heuristic used during the analysis: it calls pulldowns `cable`, thrusters `dumbbell`, Bulgarian split squats `barbell`, and unknowns `other`. The model (`equipmentFromName`) is the source of truth.
+
+**Expose both `Inc` and `Step` as per-exercise inputs**, because they are gym- and exercise-specific.
 
 ## 6. Week 1 of a new meso (`seedSetTarget`)
 
 **Source**
-- The previous meso, same slot, in one chosen week. The default is its **last accumulation week**.
+- The previous meso, same slot, in one chosen week: **`seed.week` is required** (`prescribeWeek` throws without it; there is no default). How RP picks it is unknown (§13); the observed picks are below. A caller without a better choice can pass the previous meso's last accumulation week (`weekInfo(microRirs, 1).accumulationWeeks`).
+- `seed.offset` defaults to 2 (a blank cell counts as omitted; 0 is a valid offset).
 - Sets are matched as in §3.
 
 **Formula**
@@ -146,7 +190,12 @@ Min = CEILING(W0*0.875, 0.25);  Max = FLOOR(W0*(1 + k*MIN(5, R0 − offset − 5
 - Max can fall below W0. Example: R0 = 5 with offset 2 gives Max = 0.95·W0.
 
 **Source week not completed for this slot:** no targets.
-- There is no fallback to earlier weeks of the old meso.
+- There is no fallback to earlier weeks of the old meso. Whether to add a flagged fallback is undecided (§13).
+
+**Week-1 set count.** RP does **not** carry the source week's count over.
+- Every seeded week-1 slot (44 across the copy and Meso 3) got 2 or 3 sets, whatever the source had (3, 4 or 5 sets in the copy's source week; 2 or 3 in Meso 3's).
+- "2 for compounds, 3 for isolation accessories" fits **40/44**. Exceptions: copy Dumbbell Flye 2 (accessory), copy Dumbbell Press (Flat) 3, Meso 3 Bench Press (Medium Grip) 3, Meso 3 Pullup (Normal Grip) 3. The real rule is probably per muscle group (volume landmarks), which the export does not expose.
+- `prescribeWeek`'s default for a seeded week 1 (the source week's completed count) is **not RP behavior**; it matched 4/20 (copy) and 11/17 (Meso 3) slots in the replay. **Callers should pass `setCount`.** The policy for choosing it is undecided (§13).
 
 **Observed**
 - Meso 3 ← copy week 4 (RIR 0) with offset 2.
@@ -178,7 +227,14 @@ Min = CEILING(W*0.875, 0.25);  Max = FLOOR(W*(1 + k*MIN(5, R − 5)), 0.25)   (R
 - The rep formulas are fits on small samples. The simpler `ROUND(X/2)` is always within 1.
 
 **Sets:** `deloadSetCount(n) = MAX(1, MIN(2, n))`, where n = sets prescribed last week.
-- This is an approximation. RP decides deload sets per muscle group.
+- This is an approximation. RP decides deload sets per muscle group, and **can give an exercise 0 sets**: per-slot deload counts were 0/1/2 sets = 9/6/7 slots (8-week), 2/7/12 (+1 slot with 3) (copy), 19/2/2 (Meso 3). The default matched 7/22, 12/22 and 2/23. Pass `setCount` (0 is not a valid `setCount`; skip the slot instead).
+
+**Weight override in a deload** (the replay's rule, exact on all 60 deload sets): RP recomputes the rep target from the **deload** prescription, not the source set:
+```
+R = repsAtWeight(w = Wuser, w0 = W_deload, r0 = R_deload, bump = 0, min = Min_deload, max = Max_deload)
+  = ROUND_HALF_UP(R_deload + (1 − Wuser/W_deload)/k), blank outside [Min, Max] or < 5
+```
+If the deload rep target is blank, it stays blank.
 
 **Labels:** none in the deload week.
 
@@ -187,7 +243,8 @@ Min = CEILING(W*0.875, 0.25);  Max = FLOOR(W*(1 + k*MIN(5, R − 5)), 0.25)   (R
 - The number of sets **completed** in the previous week.
 - If that is 0 (all skipped), last week's prescribed count.
 - If last week has no rows, the source set count.
-- RP's feedback-driven ±sets were not identifiable from the data. Expose a manual override (`setCount`).
+- RP's feedback-driven ±sets were not identifiable from the data. Expose a manual override (`setCount`). The replay measured this default against RP at 81–97 % exact per meso (§12).
+- `setCount` larger than the matched sets adds extra sets (§3). `0` / blank means "use the default".
 
 ## 9. Overload label (`overloadLabel`)
 
@@ -207,17 +264,83 @@ If repsTarget is blank, the label is `increase`.
 
 **No label:** deload sets and sets without a target.
 
-## 10. Week-level API (`prescribeWeek`)
+## 10. Public API
 
-**Input**
-- `history`: this meso's set records for one slot.
-- `week`, `microRirs`.
-- Optional: `exercise`, `equipment`, `increment`, `stepPct`, `bodyweightNow`, `setCount`, `dayIndex`, `daysPerWeek`.
-- `seed = {history, week, offset}`, week 1 only.
+### `progression.js` (global `RP`; `require('./model')` returns the same object)
 
-**Output:** `{week, rir, isDeload, mode, sourceWeek, skipped, sets[]}`.
-- `mode` is one of `progress` | `repeat` (after a skip) | `deload` | `seed` | `none` (no targets).
-- Each set is `{set, weight, reps, min, max, extra}`. `null` means blank.
+Pasting the file into Apps Script or a browser defines exactly one global, `RP`. Every per-set function takes one options object; `exercise` / `equipment` / `bodyweight` resolve the equipment as in §5 (`bodyweight` defaults to `equipment === 'bodyweight'`). `null` in outputs means blank.
+
+**`prescribeWeek(p)`** — one week for one slot.
+
+| Param | Default | Notes |
+|---|---|---|
+| `history` | `[]` | This meso's set records for the slot, incl. skipped / ready rows (§1). Later weeks ignored. Strings coerced. |
+| `week` | required | 1-based. Outside `1..len(microRirs)` throws. |
+| `microRirs` | required | String or number, e.g. `"32108"`. |
+| `exercise` | `''` | Equipment guess and step-override lookup. |
+| `equipment` | `equipmentFromName(exercise)` | `barbell` / `dumbbell` / `cable` / `machine` / `bodyweight` (or any string → increment 5). |
+| `increment` | `defaultIncrement(equipment, W0)` | Number or `(equipment, W0) => number` (§5). Required for kg. |
+| `stepPct` | `stepPctFor(exercise, stepOverrides)` | One weekly step for this call; blank → default. |
+| `stepOverrides` | `STEP_PCT_OVERRIDES` | Name → step map; replaces the default table (this user's observed values). |
+| `bodyweightNow` | W0 | Today's bodyweight (bodyweight exercises). |
+| `setCount` | §8 / §7 / §6 defaults; `0` for mode `none` | `0` / blank = default. Pass it for seeded week 1 and deloads. |
+| `dayIndex` | `1` (`DEFAULT_DAY_INDEX`) | 1-based day position; picks the deload half. |
+| `daysPerWeek` | `4` (`DEFAULT_DAYS_PER_WEEK`) | For the deload half. |
+| `seed` | none | Week 1 only: `{history, week, offset}`. `seed.week` **required** (throws); `offset` default 2. Omit for a brand-new meso. |
+
+Returns `{week, rir, isDeload, mode, sourceWeek, skipped, sets[]}`.
+- `mode`: `progress` | `repeat` (after a skip) | `deload` | `seed` | `none` (no targets; the user picks).
+- Each set: `{set, weight, reps, min, max, extra, w0, r0, bump}`. `w0`/`r0` are the matched source set (the last one for extra sets); `bump` is 1 (progress), 0 (repeat, deload), −offset (seed), null (none). Feed `w0`, `r0`, `bump`, `min`, `max`, `extra` to `repsAtWeight` when the user changes the weight (for a deload, see §7).
+
+**Per-set rules**
+
+| Function | Params (defaults) | Returns |
+|---|---|---|
+| `nextSetTarget(p)` | `w0`, `r0`, `skipped` (false), `increment` (default §5), `exercise`, `equipment`, `stepPct` (0.025), `bodyweight`, `bodyweightNow` (w0), `extra` (false) | `{weight, reps, min, max}` (§4) |
+| `repsAtWeight(p)` | `w`, `w0`, `r0`, `bump` (1, or 0 if `skipped`), `skipped`, `min`/`max` (no check if null), `extra` | reps or null (§4) |
+| `deloadSetTarget(p)` | `w0`, `r0`, `half` (`'first'` unless `'second'`), `increment`, `exercise`, `equipment`, `bodyweight`, `bodyweightNow` (w0), `extra` | `{weight, reps, min, max}` (§7) |
+| `seedSetTarget(p)` | `w0`, `r0`, `offset` (2), `exercise`, `equipment`, `bodyweight`, `bodyweightNow` (w0), `extra` | `{weight, reps, min, max}` (§6); no rounding, no increment |
+| `overloadLabel(p)` | `weight`, `reps`, `w0`, `r0`, `repsTarget`, `deload` | `'increase'` / `'maintain'` / `'decrease'` / null (§9) |
+| `weightRange(w0, baseReps, repPct = 0.025)` | | `{min, max}` |
+| `expectedReps(w, w0, r0, bump)` | | unrounded reps; load term 0 when w0 = 0 |
+| `deloadHalf(dayIndex, daysPerWeek)` | | `'first'` / `'second'` |
+| `deloadSetCount(lastWeekSets)` | | `MAX(1, MIN(2, n))` |
+
+**Source selection**
+
+| Function | Returns |
+|---|---|
+| `isCompletedSet(s)` | `status = complete`, reps > 0, weight not null |
+| `orderSourceSets(sets)` | One week's completed sets in RP's matching order (§3); new objects |
+| `findSource(history, week)` | `{week, skipped, sets}` or null |
+
+**Equipment, steps, week info**
+
+| Function | Returns |
+|---|---|
+| `equipmentFromName(name)` | Equipment guess, fallback `barbell` (§5) |
+| `defaultIncrement(equipment, weight)` | lb increment (§5); bodyweight 0 |
+| `resolveIncrement(increment, equipment, w0)` | Number / function / default; throws `RangeError` unless > 0 |
+| `stepPctFor(name, overrides = STEP_PCT_OVERRIDES)` | Weekly step |
+| `weekInfo(microRirs, week)` | `{week, rir, isDeload, weeks, accumulationWeeks}` or null |
+| `targetRir(microRirs, week)` | RIR or null |
+
+**Rounding and coercion:** `mround(x, step)`, `floorTo(x, step)`, `ceilTo(x, step)`, `roundHalfUp(x)` (§4 table); `toNum(x)` (`''`/null/non-numeric → null); `normalizeHistory(history)` (copies with `week`, `setPos`, `weight`, `reps` coerced).
+
+**Constants:** `REP_PCT` 0.025, `DEFAULT_STEP_PCT` 0.025, `STEP_PCT_OVERRIDES`, `MIN_REPS` 5, `LOW_REP_BACKOFF` 0.95, `RANGE_MIN_FRAC` 0.875, `RANGE_MAX_REPS` 5, `RANGE_ROUNDING` 0.25, `DELOAD_FIRST_HALF_FRAC` 0.9, `DELOAD_SECOND_HALF_FRAC` 0.5, `DEFAULT_SEED_OFFSET` 2, `DEFAULT_DAYS_PER_WEEK` 4, `DEFAULT_DAY_INDEX` 1.
+
+### `rp-export.js` (Node only; mapping in §1)
+
+| Function | Returns |
+|---|---|
+| `loadExport(file)` | Mapped mesos from `rp-training-data.json`, oldest first |
+| `parseExport(jsonTextOrArray)` | Same, from JSON text or a parsed array (input not mutated) |
+| `mapMeso(rawMeso)` | `{id, name, sourceMesoId, createdAt, microRirs, daysPerWeek, slots, bodyweights}` |
+| `mapSet(rawSet, {week, day, exercise, bodyweight})` | Set record plus RP's stored targets and `label` |
+| `slotKey(day, exercise)` | `"day\|exercise"` |
+| `slotHistory(meso, day, exercise)` | The slot's set records (`[]` if absent) — pass as `history` |
+| `sourceMesoOf(mesos, meso)` | The meso it was copied from (`sourceMesoId`), or null — its slot history is `seed.history` |
+| `bodyweightOn(meso, week, day)` | That day's bodyweight or null — pass as `bodyweightNow` |
 
 ## 11. Google Sheets equivalents
 
@@ -266,6 +389,14 @@ Label   =LET(d,Rlog+(Wlog/A2-1)/0.025-B2,IF(ABS(d)<1E-9,"maintain",IF(d>0,"incre
 | Meso 3 (holdout) | 177/177 | 177/177 | 149/149 | 188/188 | 39/41 / 41/41 | 6/6 / 6/6 |
 | 8-week (extra) | 454/456 | 453/456 | 303/416 (413 within 0.25) | 534/535 | — | 20/20 / 20/20 |
 
+**Set counts** (measured, not asserted): `prescribeWeek`'s default count vs RP's prescribed count, per slot-week.
+
+| Meso | Week 1 (seeded) | Normal weeks | Deload |
+|---|---|---|---|
+| Copy | 4/20 | 51/63 | 12/22 |
+| Meso 3 | 11/17 | 64/66 | 2/23 |
+| 8-week | — | 103/117 | 7/22 |
+
 **How reps are scored:** reps are compared at the weight the user logged, which is how RP stores them (§4).
 
 **Known misses**
@@ -281,3 +412,13 @@ Label   =LET(d,Rlog+(Wlog/A2-1)/0.025-B2,IF(ABS(d)<1E-9,"maintain",IF(d>0,"incre
 4. **Set-count changes driven by feedback.** Not identifiable from this data.
 5. **Machine increment switch at 150 lb.** Rests on one data point (198 → 205).
 6. **kg units.** Untested; all data is lb.
+7. **Week-1 and deload set counts.** RP's per-muscle-group logic is not identifiable (§6, §7); the defaults are placeholders.
+
+### Undecided: needs the user
+
+These are product choices, not facts about RP. The model currently does the RP-strict thing in each case.
+
+1. **Seed source week unfinished, or the slot was skipped in it.** RP-strict: week 1 is blank (mode `none`). Alternative: fall back to the latest completed week of the previous meso, and flag the targets as a fallback.
+2. **Offset for such a fallback.** Keep `seed.offset`, or adjust it for the fallback week's RIR (e.g. 2 from RIR 0, 3 from RIR 1, per the two observations in §6)?
+3. **A weight with a blank rep target** (R0 < 5 back-off, a rep target below 5, or a user weight outside [Min, Max]). Show the weight alone, show a hint (e.g. "as many as RIR allows"), or show the nearest valid target?
+4. **Week-1 set-count policy.** RP gives 2–3 sets regardless of the source (§6). Options: 2 compounds / 3 accessories (40/44), copy the source count (the current default; not RP), or ask the user per exercise.
