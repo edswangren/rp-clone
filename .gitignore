@@ -1,0 +1,11 @@
+# third-party copyrighted reference text — local only
+research/sources/
+# capture: raw, unredacted traffic + deps
+capture/raw/
+capture/node_modules/
+*.har
+!capture/redacted/**/*.har
+.DS_Store
+
+# personal training data — local only
+data/raw/
