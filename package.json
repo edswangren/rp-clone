@@ -1,0 +1,12 @@
+{
+  "name": "rp-clone",
+  "private": true,
+  "description": "Free reimplementation of RP Hypertrophy's weekly weight/rep prescription",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test \"model/*.test.js\"",
+    "test:coverage": "node --test --experimental-test-coverage \"model/*.test.js\"",
+    "flatten": "python3 -I tools/flatten.py data/raw/export/rp-training-data.json data/raw/sets.csv"
+  }
+}
