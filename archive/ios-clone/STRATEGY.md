@@ -1,3 +1,5 @@
+> **Superseded (2026-12-06).** This native-iOS-clone plan was dropped in favor of a minimal reimplementation of RP's progression model (see `/model`). Kept for history only.
+
 # Strategy: RP Hypertrophy → native iOS clone (black-box)
 
 Status: **DRAFT — pending user decisions (§9)**. Audience: the user + every future agent session.
