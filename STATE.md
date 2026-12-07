@@ -1,12 +1,12 @@
 # STATE
 
-**Updated:** 2026-12-06
+**Updated:** 2026-12-06 (app MVP)
 
 ## Where things stand
 
 - **Model done.** `model/progression.js` + `model/SPEC.md`, fully tested (`npm run test:coverage` enforces 100%); `model/rp-export.js` adapts the RP export to model input. Replay against RP's stored targets on the copy and Meso 3 matches exactly for weeks 2+ and deload; new-meso seeding is 39/41 on weight (incline bench: 150 vs RP's 145). The 8-week meso is 99%+.
 - **Data.** The final RP export (2026-12-06 ~17:50; RP since cancelled) is in `data/raw/export/`, flattened to `data/raw/sets.csv`. Later sets are in `data/raw/manual-log.csv`. Local only.
-- **No logging/UI layer exists yet.**
+- **App built** (`app/`): phone-first PWA, live at https://edswangren.github.io/rp-clone/ (GitHub Pages, deployed by `.github/workflows/pages.yml` on push to main). Data lives in the phone's browser storage; backup = Settings → Export (JSON). History is loaded once from `data/raw/app-import.json` (`npm run backup` builds it from the export + manual log). Observed RP app behavior and the MVP requirement list: `research/reports/05-rp-app-behavior.md`.
 
 ## Program of record
 
@@ -30,7 +30,8 @@ Assume the next meso repeats this structure (`32108`, 4 days, same list) unless 
 - Skipped sets never progress (carry forward), which matches RP.
 - Program lineage: "New workout plan (copy)" (Aug 27 – Oct 18) → "Meso 3" (Oct 19 – now). The 8-week "New workout plan" is valid evidence for the rules but is not the program.
 - Exercise tiers: main compound first, then 1–2 near-compound lifts (always done), then accessories (lateral raises, curls, triceps, upright rows: often skipped). Workouts may split across dates; mid-meso swaps happen.
-- Storage/UI (CSV, Google Sheets, a web front end over a Drive file or local storage) is undecided. Prefer the simplest option; no database unless sync is needed.
+- **App (user, 2026-12-06):** phone PWA on GitHub Pages (repo made public; `data/raw/` stays gitignored), on-device storage + JSON export/import, no accounts or sync. MVP = report 05's "must" list plus exercise history, trend icons, swap/add/reorder exercises, exercise notes and a simple exercise library (names only, user can add). Skipped: feedback prompts, custom increments, templates, myoreps.
+- **App behavior choices (made while building; revisit if they feel wrong):** a day is stored only once touched; untouched days are derived (exercise list from the latest earlier touched week of that day, sets from the model). Deload is not blocked when accumulation days are unfinished (a banner warns). Replace is refused once a set of that exercise is logged. Weight edits auto-fill later sets that showed the same weight (RP's default setting). Imported RP days with no logged/skipped set are not imported (RP's stored future rows were stale). New meso: source week defaults to the last fully finished hard week (what RP's copy screen recommends), per-slot fallback to the latest completed week, 3 sets each.
 
 ## Open questions
 

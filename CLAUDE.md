@@ -4,7 +4,8 @@ Free reimplementation of RP Hypertrophy's weekly weight/rep prescription. Start 
 
 ## Commands
 
-- `npm test`: all tests (Node ≥ 22.8, no deps). Must pass before any commit.
+- `npm test`: all tests, model + app (Node ≥ 22.8, no deps). Must pass before any commit.
+- `npm start`: build and serve the app locally; `npm run backup`: build `data/raw/app-import.json` for the app's Import.
 - `npm run test:coverage`: fails below 100% line/branch/function coverage of `model/`.
 - `npm run flatten`: `data/raw/export/rp-training-data.json` → `data/raw/sets.csv`.
 - `python3 -I tools/analysis/<script>.py`: inference scripts (stdlib only; read `data/raw/`).
@@ -18,3 +19,4 @@ Free reimplementation of RP Hypertrophy's weekly weight/rep prescription. Start 
 - Never commit `data/raw/` (personal training data) or `research/sources/` (third-party text). Both are gitignored.
 - The user has cancelled RP. The export in `data/raw/export/` is final; there is no RP app to query.
 - `archive/` is history only; don't build on it.
+- App logic goes in `app/core.js` (pure, tested); `app/app.js` only renders and wires events. The repo is public: never commit personal data.

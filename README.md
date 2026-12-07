@@ -10,7 +10,7 @@ The progression rules were inferred from my own RP data export (observed behavio
 |---|---|
 | Data export + flattening | Done (`tools/flatten.py`) |
 | Progression model | Done: `model/`. Matches RP's stored targets exactly for weeks 2+ and deload on the current program; new-meso seed weight 39/41 |
-| Logging / UI layer | Not built |
+| App (phone PWA) | MVP: `app/`, live at https://edswangren.github.io/rp-clone/ |
 
 Live status and decisions: [`STATE.md`](STATE.md).
 
@@ -71,13 +71,26 @@ The replay test (`model/replay.test.js`) uses the export when present and skips 
 
 Current block: **Meso 3**, 5 weeks, RIR `32108`, 4 days (Mon / Tue / Thu / Fri). Each day opens with a main compound lift, followed by one or two near-compound lifts. These always get done. The rest is accessory work (lateral raises, curls, triceps, upright rows) that gets skipped when time is short. Workouts are sometimes split across two days, and exercises are sometimes swapped mid-block. The model handles all of this (skips carry forward, history is keyed by day slot, a swapped-in exercise starts without targets).
 
+## The app
+
+`app/` is a static, dependency-free PWA over the model: `core.js` (all app logic, global `APP`, tested in `app/core.test.js`), `app.js` (UI), `sw.js` (offline cache). Data stays in the browser's storage on the device; Settings → Export/Import moves it as one JSON file.
+
+```sh
+npm start          # build to _site/ and serve http://127.0.0.1:8080/  (node tools/serve.js 8080 0.0.0.0 for a phone on the LAN)
+npm run backup     # data/raw export + manual log -> data/raw/app-import.json, to import in the app
+```
+
+Pushing to `main` runs the tests and deploys `_site/` (app + `model/progression.js`) to GitHub Pages.
+
 ## Layout
 
 ```
 model/                 progression model: progression.js, SPEC.md, tests
+app/                   the PWA (core.js logic + tests, app.js UI, sw.js, manifest, icons)
+tools/*.js             build-site, serve, make-backup (Node, no deps)
 tools/flatten.py       RP export JSON → per-set CSV
 tools/analysis/        scripts used to infer the rules (read data/raw/sets.csv or the export JSON)
-research/reports/      04 = progression-model evidence; 01–03 = early research
+research/reports/      04 = progression-model evidence; 05 = RP app behavior + app requirements; 01–03 = early research
 archive/ios-clone/     superseded first plan (native iOS clone), kept for history
 data/raw/              personal data, gitignored
 research/sources/      third-party reference text, gitignored
