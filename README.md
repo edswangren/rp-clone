@@ -1,0 +1,78 @@
+# rp-clone
+
+A free, minimal reimplementation of the one feature of **RP Hypertrophy** I actually use: the weekly weight/rep prescription for a hypertrophy mesocycle that runs RIR 3 → 2 → 1 → 0 → deload.
+
+The progression rules were inferred from my own RP data export (observed behavior only, no app code) and packaged as a small, dependency-free, fully tested model. Any front end (CSV, spreadsheet, web app) can be built on it.
+
+## Status
+
+| Piece | State |
+|---|---|
+| Data export + flattening | Done (`tools/flatten.py`) |
+| Progression model | Done: `model/`, 100% match with RP's stored targets on the current program |
+| Logging / UI layer | Not built |
+
+Live status and decisions: [`STATE.md`](STATE.md).
+
+## The model in one paragraph
+
+Each set's target comes from the **last completed performance** of the same exercise in the same day slot. Every accumulation week is one step harder. One step = **+1 rep ≈ −1 RIR ≈ +2.5% load**. The load goes up when 2.5% rounds to a real increment (5 lb barbell, 2.5/5 lb dumbbells); otherwise reps go up. A missed target lowers next week's target automatically, because the target is built from what was actually done. Skipped sets carry their last performance forward unchanged. Deload: days 1–2 at 90% load, days 3–4 at 50%, 1–2 sets. A new meso keeps the last hard week's weights with 2 fewer reps. Full rules, Google Sheets formulas and open questions: [`model/SPEC.md`](model/SPEC.md).
+
+## Quick start
+
+Requires Node ≥ 22 (no npm dependencies) and Python 3 (stdlib only, for the data tools).
+
+```sh
+npm test                 # 70 unit + replay tests
+npm run test:coverage    # coverage table for model/progression.js
+```
+
+Using the model:
+
+```js
+const m = require('./model');
+
+// history = this meso's logged sets for ONE day slot + exercise
+const week = m.prescribeWeek({
+  history: [
+    { week: 1, setPos: 1, weight: 80, reps: 12, status: 'complete' },
+    { week: 1, setPos: 2, weight: 80, reps: 9,  status: 'complete' },
+  ],
+  week: 2,
+  microRirs: '32108',              // one digit per week; 8 = deload
+  exercise: 'Dumbbell Press (Flat)',
+  dayIndex: 3,                     // day position in the week (used for deload)
+});
+// → { week: 2, rir: 2, mode: 'progress', sets: [ {set:1, weight:80, reps:13, ...}, {set:2, weight:80, reps:10, ...} ] }
+```
+
+`progression.js` has no `import`/`export` syntax, so it also runs pasted into Google Apps Script or a browser `<script>` tag. The public API is listed in `SPEC.md §10` and in JSDoc.
+
+## My data
+
+Personal data lives only in `data/raw/` (gitignored):
+
+| File | What |
+|---|---|
+| `data/raw/export/rp-training-data.json` | RP's own export (all mesocycles) |
+| `data/raw/sets.csv` | One row per set: RP's targets (`weightTarget`, `repsTarget`, …) beside what I logged (`weight`, `reps`) |
+
+To refresh the data: RP web app → **Profile & Settings → Your data → Export** (a zip, refreshed at most once per 24 h). Unzip `rp-training-data.json` into `data/raw/export/`, then run `npm run flatten`. With Claude Code, the `/refresh-rp-export` skill does this in Chrome. You log in yourself.
+
+The replay test (`model/replay.test.js`) uses the export when present and skips cleanly without it.
+
+## My program
+
+Current block: **Meso 3**, 5 weeks, RIR `32108`, 4 days (Mon / Tue / Thu / Fri). Each day opens with a main compound lift, followed by one or two near-compound lifts. These always get done. The rest is accessory work (lateral raises, curls, triceps, upright rows) that gets skipped when time is short. Workouts are sometimes split across two days, and exercises are sometimes swapped mid-block. The model handles all of this (skips carry forward, history is keyed by day slot, a swapped-in exercise starts without targets).
+
+## Layout
+
+```
+model/                 progression model: progression.js, SPEC.md, tests
+tools/flatten.py       RP export JSON → per-set CSV
+tools/analysis/        scripts used to infer the rules (read data/raw/sets.csv)
+research/reports/      04 = progression-model evidence; 01–03 = early research
+archive/ios-clone/     superseded first plan (native iOS clone), kept for history
+data/raw/              personal data, gitignored
+research/sources/      third-party reference text, gitignored
+```
