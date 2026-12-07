@@ -9,3 +9,6 @@ archive/ios-clone/capture/node_modules/
 
 # personal training data — local only
 data/raw/
+
+# built site
+_site/
