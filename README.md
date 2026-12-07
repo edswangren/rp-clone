@@ -9,7 +9,7 @@ The progression rules were inferred from my own RP data export (observed behavio
 | Piece | State |
 |---|---|
 | Data export + flattening | Done (`tools/flatten.py`) |
-| Progression model | Done: `model/`, 100% match with RP's stored targets on the current program |
+| Progression model | Done: `model/`. Matches RP's stored targets exactly for weeks 2+ and deload on the current program; new-meso seed weight 39/41 |
 | Logging / UI layer | Not built |
 
 Live status and decisions: [`STATE.md`](STATE.md).
@@ -20,11 +20,11 @@ Each set's target comes from the **last completed performance** of the same exer
 
 ## Quick start
 
-Requires Node ≥ 22 (no npm dependencies) and Python 3 (stdlib only, for the data tools).
+Requires Node ≥ 22.8 (no npm dependencies) and Python 3 (stdlib only, for the data tools).
 
 ```sh
-npm test                 # 70 unit + replay tests
-npm run test:coverage    # coverage table for model/progression.js
+npm test                 # unit + replay tests
+npm run test:coverage    # same, and fails below 100% line/branch/function coverage
 ```
 
 Using the model:
@@ -43,10 +43,15 @@ const week = m.prescribeWeek({
   exercise: 'Dumbbell Press (Flat)',
   dayIndex: 3,                     // day position in the week (used for deload)
 });
-// → { week: 2, rir: 2, mode: 'progress', sets: [ {set:1, weight:80, reps:13, ...}, {set:2, weight:80, reps:10, ...} ] }
+// → { week: 2, rir: 2, isDeload: false, mode: 'progress', sourceWeek: 1, skipped: false,
+//     sets: [ { set: 1, weight: 80, reps: 13, min: 70, max: 90, w0: 80, r0: 12, bump: 1, ... }, { set: 2, weight: 80, reps: 10, ... } ] }
 ```
 
-`progression.js` has no `import`/`export` syntax, so it also runs pasted into Google Apps Script or a browser `<script>` tag. The public API is listed in `SPEC.md §10` and in JSDoc.
+History must include skipped and `ready` rows; `status` is authoritative, not dates. Numeric strings (e.g. from a CSV) are accepted.
+
+From the RP export, `model/rp-export.js` (Node only) builds slot histories: `loadExport(path)` → mesos → `slotHistory(meso, day, exercise)`.
+
+`progression.js` defines one global, `RP`, with no `import`/`export` syntax, so it also runs pasted into Google Apps Script or a browser `<script>` tag. Full API and defaults: `SPEC.md §10`.
 
 ## My data
 
@@ -55,7 +60,8 @@ Personal data lives only in `data/raw/` (gitignored):
 | File | What |
 |---|---|
 | `data/raw/export/rp-training-data.json` | RP's own export (all mesocycles) |
-| `data/raw/sets.csv` | One row per set: RP's targets (`weightTarget`, `repsTarget`, …) beside what I logged (`weight`, `reps`) |
+| `data/raw/sets.csv` | One row per set: RP's targets (`weightTarget`, `repsTarget`, …) beside what I logged (`weight`, `reps`). Exercises with zero sets get one `status=nosets` row |
+| `data/raw/manual-log.csv` | Sets I reported by hand that aren't in the RP export yet |
 
 To refresh the data: RP web app → **Profile & Settings → Your data → Export** (a zip, refreshed at most once per 24 h). Unzip `rp-training-data.json` into `data/raw/export/`, then run `npm run flatten`. With Claude Code, the `/refresh-rp-export` skill does this in Chrome. You log in yourself.
 
@@ -70,7 +76,7 @@ Current block: **Meso 3**, 5 weeks, RIR `32108`, 4 days (Mon / Tue / Thu / Fri).
 ```
 model/                 progression model: progression.js, SPEC.md, tests
 tools/flatten.py       RP export JSON → per-set CSV
-tools/analysis/        scripts used to infer the rules (read data/raw/sets.csv)
+tools/analysis/        scripts used to infer the rules (read data/raw/sets.csv or the export JSON)
 research/reports/      04 = progression-model evidence; 01–03 = early research
 archive/ios-clone/     superseded first plan (native iOS clone), kept for history
 data/raw/              personal data, gitignored
