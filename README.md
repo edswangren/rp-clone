@@ -61,9 +61,9 @@ Personal data lives only in `data/raw/` (gitignored):
 |---|---|
 | `data/raw/export/rp-training-data.json` | RP's own export (all mesocycles) |
 | `data/raw/sets.csv` | One row per set: RP's targets (`weightTarget`, `repsTarget`, …) beside what I logged (`weight`, `reps`). Exercises with zero sets get one `status=nosets` row |
-| `data/raw/manual-log.csv` | Sets I reported by hand that aren't in the RP export yet |
+| `data/raw/manual-log.csv` | Sets logged after the final RP export |
 
-To refresh the data: RP web app → **Profile & Settings → Your data → Export** (a zip, refreshed at most once per 24 h). Unzip `rp-training-data.json` into `data/raw/export/`, then run `npm run flatten`. With Claude Code, the `/refresh-rp-export` skill does this in Chrome. You log in yourself.
+The RP export is final (RP subscription cancelled 2026-12-06). Sets logged after it live in `data/raw/manual-log.csv`. `npm run flatten` rebuilds `sets.csv` from the export.
 
 The replay test (`model/replay.test.js`) uses the export when present and skips cleanly without it.
 

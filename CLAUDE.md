@@ -8,7 +8,6 @@ Free reimplementation of RP Hypertrophy's weekly weight/rep prescription. Start 
 - `npm run test:coverage`: fails below 100% line/branch/function coverage of `model/`.
 - `npm run flatten`: `data/raw/export/rp-training-data.json` → `data/raw/sets.csv`.
 - `python3 -I tools/analysis/<script>.py`: inference scripts (stdlib only; read `data/raw/`).
-- `/refresh-rp-export`: re-download the RP export through Chrome (RP allows one new export per 24 h).
 
 ## Rules
 
@@ -17,5 +16,5 @@ Free reimplementation of RP Hypertrophy's weekly weight/rep prescription. Start 
 - Describe progression in RIR terms: each week is one step harder (+1 rep ≈ −1 RIR ≈ +2.5% load). Never call RIR "ignored"; the user rejects that framing.
 - Stay faithful to RP's observed behavior. Skipped sets never progress. Product choices listed under "Undecided" in SPEC §13 belong to the user: ask, don't decide.
 - Never commit `data/raw/` (personal training data) or `research/sources/` (third-party text). Both are gitignored.
-- RP web app (training.rpstrength.com) is read-only. The user logs in themselves; never touch credentials or change data in the app.
+- The user has cancelled RP. The export in `data/raw/export/` is final; there is no RP app to query.
 - `archive/` is history only; don't build on it.
