@@ -24,7 +24,8 @@ function load() {
   }
 }
 
-function save() { storage.set(KEY, JSON.stringify(state)); }
+// changedAt stamps every real change, so the iOS shell can tell which of the phone and data-folder copies is newer.
+function save() { state.changedAt = new Date().toISOString(); storage.set(KEY, JSON.stringify(state)); }
 
 function notify() { listeners.forEach((fn) => fn()); }
 

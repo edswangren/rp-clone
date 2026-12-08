@@ -5,6 +5,7 @@
 // {
 //   schema: 1,
 //   currentMesoId: string,
+//   changedAt: ISO string,                  set on every saved change (absent in the seed); the iOS shell keeps the newer of phone and folder copies
 //   bodyweight: number|null,                 last bodyweight entered (default for new days)
 //   library: string[],                       custom exercise names (the built-in catalog is in catalog.js)
 //   mesos: [{

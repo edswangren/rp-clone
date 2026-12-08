@@ -17,6 +17,15 @@ export function shortDate(s) {
   return p ? MONTHS[+p[2] - 1] + ' ' + +p[3] : '';
 }
 
+/** ISO time -> '9:41 AM' when it is today, else 'Dec 5, 9:41 AM' ('' when missing). */
+export function syncTime(iso, now = new Date()) {
+  const d = iso ? new Date(iso) : null;
+  if (!d || isNaN(d)) return '';
+  const h = d.getHours(), m = d.getMinutes();
+  const t = ((h + 11) % 12 + 1) + ':' + (m < 10 ? '0' : '') + m + (h < 12 ? ' AM' : ' PM');
+  return d.toDateString() === now.toDateString() ? t : MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + t;
+}
+
 /** Days ago in words: 'today', 'yesterday', '9 days ago'. */
 export function ago(days) { return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago'; }
 

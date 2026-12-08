@@ -1,9 +1,11 @@
 // Native shell for the web app in app/: a full-screen WKWebView over the bundled site (Web/), with the
 // app's state stored as JSON files in Documents (visible in Files > On My iPhone > Lift) instead of
 // WebView storage. tools/ios-install.sh fills Web/ (site + optional seed.json) before building.
+// Also: an optional data folder the user picks (FolderSync.swift) and the rest-timer Live Activity (RestTimer.swift).
 
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 import WebKit
 
 @main
@@ -25,16 +27,16 @@ struct WebAppView: UIViewRepresentable {
         let config = WKWebViewConfiguration()
         let content = WKUserContentController()
         content.add(store, name: "lift")
-        content.addUserScript(WKUserScript(source: store.bootstrapScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        content.addUserScript(store.bootstrap(store.load()))
         config.userContentController = content
+        store.userContent = content
         let web = WKWebView(frame: .zero, configuration: config)
         web.isOpaque = false
         web.backgroundColor = UIColor(red: 0.086, green: 0.094, blue: 0.11, alpha: 1)
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.isInspectable = true
-        #if DEBUG
-        web.navigationDelegate = store   // E2E hook: see NativeStore.webView(_:didFinish:)
-        #endif
+        web.navigationDelegate = store
+        store.webView = web
         if let index = NativeStore.resource("index", "html") {
             web.loadFileURL(index, allowingReadAccessTo: index.deletingLastPathComponent())
         }
@@ -45,9 +47,21 @@ struct WebAppView: UIViewRepresentable {
 }
 
 /// The page's storage (window.LiftNative): keys map to files in Documents; writes arrive as messages.
-final class NativeStore: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
-    static let files = ["rpclone.state.v1": "lift-data.json", "rpclone.meta.v1": "lift-meta.json"]
+/// The state key is also kept in the user's data folder, if one is picked (FolderSync).
+final class NativeStore: NSObject, WKScriptMessageHandler, WKNavigationDelegate, UIDocumentPickerDelegate {
+    static let stateKey = "rpclone.state.v1"
+    static let files = [stateKey: "lift-data.json", "rpclone.meta.v1": "lift-meta.json"]
     let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    lazy var folder: FolderSync = {
+        let sync = FolderSync(localFile: documents.appendingPathComponent(Self.files[Self.stateKey]!))
+        sync.onChange = { [weak self] info in DispatchQueue.main.async { self?.publish(info) } }
+        sync.onAdopt = { [weak self] text in DispatchQueue.main.async { self?.adoptFolderCopy(text) } }
+        return sync
+    }()
+    weak var webView: WKWebView?
+    weak var userContent: WKUserContentController?
+    /// Between adopting the folder's copy and the reloaded page: writes from the old page are dropped.
+    var reloading = false
 
     static func resource(_ name: String, _ ext: String) -> URL? {
         Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "Web") ?? Bundle.main.url(forResource: name, withExtension: ext)
@@ -55,41 +69,86 @@ final class NativeStore: NSObject, WKScriptMessageHandler, WKNavigationDelegate 
 
     func fileURL(_ key: String) -> URL? { Self.files[key].map { documents.appendingPathComponent($0) } }
 
-    /// Current values; on first launch the bundled seed (the imported history) becomes the state.
-    func load() -> [String: String] {
+    func readFiles() -> [String: String] {
         var data: [String: String] = [:]
         for key in Self.files.keys {
             if let url = fileURL(key), let text = try? String(contentsOf: url, encoding: .utf8) { data[key] = text }
         }
-        if data["rpclone.state.v1"] == nil, let seed = Self.resource("seed", "json"), let text = try? String(contentsOf: seed, encoding: .utf8) {
-            data["rpclone.state.v1"] = text
-            write("rpclone.state.v1", text)
+        return data
+    }
+
+    /// Current values at launch; on first launch the bundled seed (the imported history) becomes the state.
+    /// With a data folder, the newer copy by changedAt wins (FolderSync.launch).
+    func load() -> [String: String] {
+        var data = readFiles()
+        if data[Self.stateKey] == nil, let seed = Self.resource("seed", "json"), let text = try? String(contentsOf: seed, encoding: .utf8) {
+            data[Self.stateKey] = text
+            writeLocal(Self.stateKey, text)
+        }
+        if let newer = folder.launch(localText: data[Self.stateKey]) {
+            data[Self.stateKey] = newer
+            writeLocal(Self.stateKey, newer)
         }
         return data
     }
 
+    /// Local file first (synchronous: the fallback copy), then the data folder in the background.
     func write(_ key: String, _ value: String) {
+        writeLocal(key, value)
+        if key == Self.stateKey { folder.write(value) }
+    }
+
+    func writeLocal(_ key: String, _ value: String) {
         guard let url = fileURL(key) else { return }
         try? value.write(to: url, atomically: true, encoding: .utf8)
     }
 
-    func bootstrapScript() -> String {
-        let json = (try? JSONSerialization.data(withJSONObject: load())).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+    /// The folder's copy won after the page loaded (FolderSync.onAdopt): make it the local copy and reload.
+    func adoptFolderCopy(_ text: String) {
+        writeLocal(Self.stateKey, text)
+        guard let web = webView, let content = userContent else { return }
+        reloading = true
+        content.removeAllUserScripts()
+        content.addUserScript(bootstrap(readFiles()))
+        web.reload()
+    }
+
+    /// The window.LiftNative bridge, with `data` as the initial values.
+    func bootstrap(_ data: [String: String]) -> WKUserScript {
+        WKUserScript(source: bootstrapSource(data), injectionTime: .atDocumentStart, forMainFrameOnly: true)
+    }
+
+    func bootstrapSource(_ data: [String: String]) -> String {
+        let json = (try? JSONSerialization.data(withJSONObject: data)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
         return """
         window.LiftNative = {
           data: \(json),
           get: function (k) { return Object.prototype.hasOwnProperty.call(this.data, k) ? this.data[k] : null; },
           set: function (k, v) { this.data[k] = String(v); window.webkit.messageHandlers.lift.postMessage({ op: 'set', key: k, value: String(v) }); },
           exportFile: function (name, text) { window.webkit.messageHandlers.lift.postMessage({ op: 'export', name: name, text: text }); },
+          timer: function (t) { window.webkit.messageHandlers.lift.postMessage({ op: 'timer', value: t || null }); },
+          pickFolder: function () { window.webkit.messageHandlers.lift.postMessage({ op: 'pickFolder' }); },
+          forgetFolder: function () { window.webkit.messageHandlers.lift.postMessage({ op: 'forgetFolder' }); },
+          storage: \(FolderSync.json(folder.current)),
           where: 'Files › On My iPhone › Lift › lift-data.json'
         };
         """
+    }
+
+    /// Push the data-folder status to the page: LiftNative.storage plus a 'liftstorage' event.
+    func publish(_ info: FolderSync.Info) {
+        let json = FolderSync.json(info)
+        webView?.evaluateJavaScript("""
+        if (window.LiftNative) { window.LiftNative.storage = \(json);
+          window.dispatchEvent(new CustomEvent('liftstorage', { detail: window.LiftNative.storage })); }
+        """)
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any], let op = body["op"] as? String else { return }
         switch op {
         case "set":
+            if reloading { return }
             if let key = body["key"] as? String, let value = body["value"] as? String { write(key, value) }
         case "export":
             guard let name = body["name"] as? String, let text = body["text"] as? String else { return }
@@ -97,33 +156,64 @@ final class NativeStore: NSObject, WKScriptMessageHandler, WKNavigationDelegate 
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(safe)
             guard (try? text.write(to: url, atomically: true, encoding: .utf8)) != nil else { return }
             share(url, from: message.webView)
+        case "timer":
+            RestTimer.set(body["value"] as? [String: Any])
+        case "pickFolder":
+            #if DEBUG
+            // Simulator tests: adopt LIFT_TEST_PICK's path instead of showing the picker (it needs a tap).
+            if let path = ProcessInfo.processInfo.environment["LIFT_TEST_PICK"], !path.isEmpty {
+                folder.adopt(URL(fileURLWithPath: path, isDirectory: true))
+                return
+            }
+            #endif
+            let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder])
+            picker.delegate = self
+            present(picker, from: message.webView)
+        case "forgetFolder":
+            folder.forget()
         #if DEBUG
-        case "e2e":   // tools/sim.sh: the result of LIFT_E2E_JS, read back from Documents/e2e-out.json
+        case "e2e":   // tools/sim.js: the result of LIFT_E2E_JS, read back from Documents/e2e-out.json
             if let value = body["value"] as? String {
                 try? value.write(to: documents.appendingPathComponent("e2e-out.json"), atomically: true, encoding: .utf8)
             }
+        case "e2eActivities":   // tests: the running Live Activities, written to Documents/e2e-activities.json
+            let list = RestTimer.debugList()
+            try? list.write(to: documents.appendingPathComponent("e2e-activities.json"), atomically: true, encoding: .utf8)
         #endif
         default:
             break
         }
     }
 
-    #if DEBUG
-    /// Debug builds only: run the JS in env LIFT_E2E_JS after the page loads (simctl launch with
-    /// SIMCTL_CHILD_LIFT_E2E_JS=...), so tests can drive the real UI and native bridge without tap automation.
-    /// tools/sim.sh wraps it and posts the result back as {op: 'e2e'}.
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        if let url = urls.first { folder.adopt(url) }
+    }
+
+    /// After load: re-send the folder status (a change during page load could have been missed) and end rest
+    /// timers left over from an earlier run (ActivityKit's list is not ready at the very start). Debug builds
+    /// also run the JS in env LIFT_E2E_JS (simctl launch with SIMCTL_CHILD_LIFT_E2E_JS=...), so tests can drive
+    /// the real UI and native bridge without tap automation; tools/sim.js wraps it and posts the result back as
+    /// {op: 'e2e'}.
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        reloading = false
+        publish(folder.current)
+        RestTimer.endStale()
+        #if DEBUG
         guard let js = ProcessInfo.processInfo.environment["LIFT_E2E_JS"], !js.isEmpty else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { webView.evaluateJavaScript(js) }
+        #endif
     }
-    #endif
 
     private func share(_ url: URL, from view: UIView?) {
+        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = view
+        present(sheet, from: view)
+    }
+
+    private func present(_ controller: UIViewController, from view: UIView?) {
         guard let root = view?.window?.rootViewController else { return }
         var top = root
         while let next = top.presentedViewController { top = next }
-        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-        sheet.popoverPresentationController?.sourceView = view
-        top.present(sheet, animated: true)
+        top.present(controller, animated: true)
     }
 }

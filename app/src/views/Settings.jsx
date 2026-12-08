@@ -2,7 +2,9 @@
 // shell's native bridge when present, else the share sheet, else a download.
 import * as APP from '../core/index.js';
 import { getMeta, getState, replaceState, setMeta } from '../lib/store.js';
-import { native } from '../lib/storage.js';
+import { forgetFolder, native, onStorageChange, pickFolder, storageInfo } from '../lib/storage.js';
+import { syncTime } from '../lib/format.js';
+import { useEffect, useState } from 'preact/hooks';
 import { go, href } from '../lib/router.js';
 import { Icon } from '../ui/icons.jsx';
 import { TopBar } from '../ui/TopBar.jsx';
@@ -43,6 +45,27 @@ async function importBackup(e) {
   });
 }
 
+// The data folder (iOS shell only): the state file is also kept in a folder the user picks in Files
+// (iCloud Drive, Google Drive, ...). Hidden on the web and in shells without the bridge call.
+function DataFolder() {
+  const [info, setInfo] = useState(storageInfo);
+  useEffect(() => onStorageChange(setInfo), []);
+  if (!info || !native.pickFolder) return null;
+  const stop = () => confirm('Stop saving to ' + info.folder + '? Data stays on this phone and in the folder.', 'Stop', forgetFolder);
+  const sub = info.error ? <div class="sub bad">{info.error}</div>
+    : info.folder ? <div class="sub">{info.folder}. {info.lastSync ? 'Synced ' + syncTime(info.lastSync) + '.' : 'Not synced yet.'}</div>
+      : <div class="sub">Keep the data file in a folder in Files (iCloud Drive or another provider), not only on this phone.</div>;
+  return (
+    <div class="item">
+      <div class="grow">Data folder{sub}</div>
+      <div class="btns">
+        {info.folder && <button class="btn" onClick={stop}>Stop</button>}
+        <button class="btn" onClick={pickFolder}>{info.folder ? 'Change' : 'Choose'}</button>
+      </div>
+    </div>
+  );
+}
+
 export function Settings() {
   const md = getMeta();
   const count = APP.libraryEntries(getState()).length;
@@ -51,6 +74,7 @@ export function Settings() {
       <TopBar title="Settings" plain />
       <h2>Backup</h2>
       <div class="list">
+        <DataFolder />
         <div class="item">
           <div class="grow">
             Export backup

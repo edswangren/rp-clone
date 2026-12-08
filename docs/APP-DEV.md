@@ -21,6 +21,14 @@ loads `file://`, so there are no ES modules at runtime. Every layer has one job;
 | `app/src/styles/base.css` + `*.css` next to each `.jsx` | Tokens (`:root`), font, reset and shared classes in base; component rules co-located and imported by the component. | Sizes come from `docs/DESIGN.md`. |
 | `app/sw.js` | Offline cache for the web build. | The build stamps `VERSION` with a content hash: no manual bump. |
 | `ios/Lift/LiftApp.swift` | Native shell: WKWebView + file storage bridge `window.LiftNative`. | Web files are bundled into the app: web changes reach the phone only by reinstalling. |
+| `ios/Lift/FolderSync.swift` | The data folder: system folder picker, security-scoped bookmark, coordinated reads/writes of `<folder>/lift-data.json`. | Rule below (Data safety). No iCloud entitlement: works under free signing. |
+| `ios/Lift/RestTimer.swift`, `ios/LiftWidget/`, `ios/Shared/` | Rest timer Live Activity (lock screen + Dynamic Island) and keep-awake. `ios/Shared` compiles into both the app and the widget extension. | The widget counts up on its own; the app only starts, updates and ends it. |
+
+Bridge (`window.LiftNative`; JS wrappers in `lib/storage.js` and `lib/nativeTimer.js`, all no-ops on the web):
+- `get(k)` / `set(k, v)`: storage; `exportFile(name, text)`: share sheet.
+- `timer(t | null)`: `t = {restStart, exercise, exerciseStart}` (epoch ms) starts or updates the Live Activity and keeps the
+  screen awake; `null` ends both. `lib/nativeTimer.js` sends it when `activeTimer()` changes.
+- `pickFolder()`, `forgetFolder()`; `storage = {folder, lastSync, error}`, refreshed with a `liftstorage` event on `window`.
 
 Patterns:
 - **Drawers:** `openSheet(<Content />, { tall })`; the content calls `closeSheet()` when done. Sheets swipe down to
@@ -58,12 +66,28 @@ Patterns:
 
 - Reinstalling (`npm run phone`) keeps the app's Documents, and the seed is only used when there is no state. The 7-day free-signing expiry stops launches but keeps data, and a reinstall revives it.
 - Data is lost only if the app is deleted, or if the bundle id or signing team changes. The pre-install backup covers that: to restore, import the JSON in Settings, or remove the app and reinstall with that file as `data/raw/app-import.json`.
-- iCloud containers need a paid developer account. Not used.
+- **Data folder** (Settings → Data folder): the user picks any folder in Files (iCloud Drive, Google Drive, …). Every save
+  writes `Documents/lift-data.json` first (synchronously), then the folder copy in the background (latest wins).
+  - `save()` in `lib/store.js` stamps `state.changedAt` on every real change; the bundled seed has none.
+  - At launch and when a folder is picked, the copy with the newer `changedAt` wins (missing = oldest, tie = phone).
+    File dates are not used. The losing copy is never deleted: it is kept in the folder as
+    `lift-data-backup-YYYYMMDD-HHMMSS.json`. If the folder copy wins after the page has loaded, the page reloads.
+  - Launch waits at most 2 s for the folder read; on a slow read or any error, the phone's copy is used and folder
+    writes are held (nothing overwritten) until the comparison can be made.
+  - So a new phone, or a reinstall after deleting the app, gets its data back by picking the same folder.
+- App-owned iCloud containers need a paid developer account. Not used; the folder picker needs no entitlement.
 
 ## Gotchas
 
 - `simctl` tap automation is unavailable; the Xcode MCP device tools refused every device. Use `npm run sim -- --js`.
 - The E2E hook (`LIFT_E2E_JS`) and the result file exist in **Debug** builds only. The phone gets Release.
+- Debug-only test hooks, passed as `SIMCTL_CHILD_<NAME>=… npm run sim -- …`:
+  - `LIFT_TEST_PICK=<absolute dir>`: `pickFolder()` adopts that folder instead of showing the picker (which needs a tap).
+  - `LIFT_TEST_READ_DELAY=<seconds>`: slows the launch folder read (tests the 2 s fallback).
+  - JS op `e2eActivities` writes the running Live Activities to `Documents/e2e-activities.json`.
+- Live Activities can't be screenshotted in the simulator (no lock, no Dynamic Island capture): check them on the phone.
+  iOS asks "Allow Live Activities from Lift?" once, on the lock screen.
+- A free account may register at most 10 new App IDs per 7 days; the widget extension uses one.
 - The iOS shell rejects nothing: a JS error shows as `{"ok": false, "error": ...}` from `npm run sim`.
 - Renders are async (Preact batches): after a `tap()`, `await wait(50)` before reading the DOM.
 - Sheet swipes: synthesize touch events (`new Event('touchstart', {bubbles: true})` with `touches` set via
