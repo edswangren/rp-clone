@@ -33,7 +33,7 @@ The user cancelled RP, so access may lapse; if the folder is missing, use the me
 | Text / dim text | `#f3f5f7` / 55% alpha | `--text` / `--dim` |
 | Accent (next set, done) | `#10b981`; filled log box darker green | `--accent`, `--accent-fill` |
 | Top bar | "WEEK 4 **DAY 4**" 21/700 uppercase, day part dim; sub 14 dim "Friday • Meso 3"; 2px progress bar under it | `.top` |
-| Exercise card padding | 16 top, 8 bottom (+10 from the last row = 18) | `.ex` |
+| Exercise padding | 16 top, 8 bottom (+10 from the last row = 18) | `.ex` |
 | Exercise name / equipment | 18/700 / 14 dim | `.exname` / `.exsub` |
 | Column heads | 14/500, centered over the inputs | `.colheads` |
 | Set row | 10px vertical padding, 56px pitch, divider `rgba(244,246,248,.1)` inset 16 on the left | `.row` |
@@ -43,7 +43,7 @@ The user cancelled RP, so access may lapse; if the folder is missing, use the me
 | Header icons | 24px glyphs in 32px targets, 16px apart | `.icon` |
 | History | bottom sheet: "Exercise history" 28/700, exercise name sub; groups "MESO 3 - 5 WEEKS"; rows "180 lb × 10, 9, 9" left, "WEEK 4 - DAY 3" + date right; deload rows dim with a DELOAD tag | `views/HistorySheet.jsx`, `.hrow` |
 | Calendar | dropdown under the top bar: week columns (number + "N RIR", last "DL"), day cells in monospace weekday abbreviations; done green, here outlined green, next-to-do dot | `views/Calendar.jsx`, `.cal` |
-| Muscle tag | pill above the first exercise of a run with the same muscle ("GLUTES"): bg ≈ `#284d43`, 1px border = accent at 45%, uppercase 13px; none for custom exercises | `.muscletag` |
+| Muscle groups | consecutive exercises with the same muscle share one card (split by a 1px `--bg` line), 24px above a tagged card; the tag ("GLUTES") floats half over the card's top edge at the left padding: 20h, bg ≈ `#284d43`, 1px border = accent at 45%, uppercase 13px; custom exercises get their own untagged card | `.mgroup`, `.muscletag`, `APP.muscleRuns` |
 | Drawers | slide up over a 60% black backdrop; grab handle 36×5 at the top; swipe down (or tap the backdrop) to dismiss; no close/Cancel/"Got it" buttons | `ui/Sheet.jsx` |
 | Reps info | info icon in the REPS column head opens a "Target reps" drawer; text depends on the week (normal / last hard week / deload), our own wording | `views/RepsInfoSheet.jsx` |
 | Meso list | name 18/700, "5 WEEKS - 4 DAYS/WEEK" small caps dim, CURRENT badge (indigo) or done check, kebab | `views/Mesos.jsx` |

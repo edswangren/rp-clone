@@ -103,7 +103,7 @@ export const CATALOG = [
   ["Cambered Bar Row", "back", "barbell", "load"],
   ["Chest Supported Row", "back", "machine", "load"],
   ["Concentration Curl", "biceps", "dumbbell", "load"],
-  ["Deadlift", "back", "barbell", "load"],
+  ["Deadlift", "glutes", "barbell", "load"], // RP filed it under glutes in the user's mesos
   ["Deadlift (Deficit 25's)", "glutes", "barbell", "load"],
   ["Deadlift (Deficit)", "glutes", "barbell", "load"],
   ["Deadlift (Flexion)", "back", "barbell", "load"],

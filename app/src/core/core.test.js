@@ -497,7 +497,7 @@ test('real export: Meso 3 continues at week 4 day 4 with the targets RP showed',
 // ------------------------------------------------------------------ exercise catalog and library
 
 test('exerciseInfo / modelEquipment / equipmentLabel', () => {
-  assert.deepEqual(APP.exerciseInfo('deadlift'), { name: 'Deadlift', muscle: 'back', equipment: 'barbell', load: 'load' });
+  assert.deepEqual(APP.exerciseInfo('deadlift'), { name: 'Deadlift', muscle: 'glutes', equipment: 'barbell', load: 'load' });
   assert.equal(APP.exerciseInfo('My Thing'), null);
   assert.equal(APP.exerciseInfo(null), null);
   // catalog types drive the model; pulldowns keep the model's 'machine'; unknown names use the model's guess
@@ -595,4 +595,15 @@ test('groupByWeight merges consecutive sets at one weight', () => {
   assert.deepEqual(APP.groupByWeight([{ weight: 180, reps: 10 }, { weight: 180, reps: 9 }, { weight: 170, reps: 12 }, { weight: 180, reps: 8 }]),
     [{ weight: 180, reps: [10, 9] }, { weight: 170, reps: [12] }, { weight: 180, reps: [8] }]);
   assert.deepEqual(APP.groupByWeight([]), []);
+});
+
+test('muscleRuns: consecutive same-muscle exercises share a group; custom names stand alone', () => {
+  const ex = (name, muscle) => ({ name, muscle });
+  const runs = APP.muscleRuns([ex('A', 'back'), ex('B', 'back'), ex('C', null), ex('D', null), ex('E', 'biceps'), ex('F', 'back')]);
+  assert.deepEqual(runs.map((g) => [g.muscle, g.exercises.map((e) => e.name).join('')]),
+    [['back', 'AB'], [null, 'C'], [null, 'D'], ['biceps', 'E'], ['back', 'F']]);
+  assert.deepEqual(APP.muscleRuns([]), []);
+  // RP filed Deadlift under glutes; Barbell Curl (Narrow Grip) is a catalog biceps exercise
+  assert.equal(APP.exerciseInfo('Deadlift').muscle, 'glutes');
+  assert.equal(APP.exerciseInfo('barbell curl (narrow grip)').muscle, 'biceps');
 });

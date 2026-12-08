@@ -1,5 +1,4 @@
-// One exercise on the day screen: optional muscle-group tag (first card of a run with the same muscle),
-// name (opens its history), equipment or bodyweight, note, the set table and the exercise menu.
+// One exercise on the day screen, inside its muscle group's card (Day.jsx): name (opens its history), equipment or bodyweight, note, the set table and the exercise menu.
 // The REPS column head has an info button that explains this week's rep targets.
 import * as APP from '../core/index.js';
 import { act, getState } from '../lib/store.js';
@@ -41,11 +40,10 @@ function exerciseMenu(ref, count) {
 }
 
 /** at: {mesoId, week, day}; view: the dayView; ex: one of its exercises; next: 'ex:set' of the next set. */
-export function ExerciseCard({ at, view, ex, next, muscleTag }) {
+export function ExerciseCard({ at, view, ex, next }) {
   const ref = { ...at, ex: ex.index };
   return (
-    <section class="ex">
-      {muscleTag && <div class="muscletag">{muscleTag}</div>}
+    <div class="ex">
       <div class="exhead">
         <button class="exname" onClick={() => showHistory(ex.name)}>{nobreak(ex.name)}</button>
         <button class="icon" aria-label="History" onClick={() => showHistory(ex.name)}><Icon name="history" /></button>
@@ -80,6 +78,6 @@ export function ExerciseCard({ at, view, ex, next, muscleTag }) {
       ) : (
         <div class="nosets">No sets. <button onClick={() => act((st) => { APP.addSet(st, { ...ref, set: null }); })}>Add a set</button></div>
       )}
-    </section>
+    </div>
   );
 }

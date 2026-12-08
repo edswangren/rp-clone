@@ -1,10 +1,14 @@
-/* Exercise card (ExerciseCard.jsx): full-bleed; top padding 16, bottom 8 + the last row's 10 (DESIGN.md). */
-.ex { background: var(--card); margin-top: 12px; padding: 16px 0 8px; }
-
-/* muscle-group tag: first card of a run of exercises with the same muscle */
-.muscletag { display: inline-block; margin: 0 var(--pad) 10px; padding: 1px 6px; background: #284d43;
+/* Muscle group (Day.jsx): one full-bleed card per run of exercises with the same muscle, its tag floating
+   half over the card's top edge; exercises inside are split by a dark line. */
+.mgroup { position: relative; background: var(--card); margin-top: 12px; }
+.mgroup.tagged { margin-top: 24px; }
+.muscletag { position: absolute; top: -10px; left: var(--pad); z-index: 1; padding: 0 6px; background: #284d43;
   border: 1px solid rgba(16, 185, 129, .45); border-radius: 3px; font-size: 13px; line-height: 18px; font-weight: 500;
   text-transform: uppercase; letter-spacing: .04em; }
+
+/* Exercise (ExerciseCard.jsx): top padding 16, bottom 8 + the last row's 10 (DESIGN.md). */
+.ex { padding: 16px 0 8px; }
+.ex + .ex { border-top: 1px solid var(--bg); }
 
 .exhead { display: flex; align-items: flex-start; gap: 16px; padding: 0 var(--pad); }
 .exname { flex: 1; min-width: 0; text-align: left; font-size: 18px; line-height: 22px; font-weight: 700; }

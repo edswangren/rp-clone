@@ -129,6 +129,20 @@ export function weekPhase(meso, week) {
  * {weight, reps, min, max}, shown weight (entered or target), rep placeholder (target reps, or "N RIR"
  * when there is no rep target), and a trend label for completed sets.
  */
+/**
+ * A day's exercises as muscle groups: consecutive exercises with the same muscle form one group (one card
+ * under one tag on the day screen). Exercises without a muscle (custom names) each stand alone.
+ */
+export function muscleRuns(exercises) {
+  const out = [];
+  exercises.forEach((e) => {
+    const last = out[out.length - 1];
+    if (last && e.muscle && last.muscle === e.muscle) last.exercises.push(e);
+    else out.push({ muscle: e.muscle || null, exercises: [e] });
+  });
+  return out;
+}
+
 export function dayView(state, mesoId, week, day) {
   const meso = getMeso(state, mesoId);
   const stored = meso.days[dayKey(week, day)] || null;

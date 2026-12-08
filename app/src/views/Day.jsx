@@ -83,9 +83,11 @@ export function Day({ mesoId, week, day }) {
       {v.isDeload && !v.accumulationDone && (
         <div class="banner">Some accumulation days are not finished yet. Finish or skip them before the deload.</div>
       )}
-      {v.exercises.map((e, i) => (
-        <ExerciseCard key={i} at={at} view={v} ex={e} next={next}
-          muscleTag={e.muscle && (i === 0 || v.exercises[i - 1].muscle !== e.muscle) ? e.muscle : null} />
+      {APP.muscleRuns(v.exercises).map((g) => (
+        <section class={'mgroup' + (g.muscle ? ' tagged' : '')} key={g.exercises[0].index}>
+          {g.muscle && <div class="muscletag">{g.muscle}</div>}
+          {g.exercises.map((e) => <ExerciseCard key={e.index} at={at} view={v} ex={e} next={next} />)}
+        </section>
       ))}
       <button class="addex" onClick={() => addExercise(at)}>+ Add exercise</button>
     </>
