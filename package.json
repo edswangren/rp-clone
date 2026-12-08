@@ -11,6 +11,7 @@
     "build": "node tools/build-site.js",
     "start": "node tools/serve.js",
     "backup": "node tools/make-backup.js",
-    "phone": "tools/ios-install.sh"
+    "phone": "tools/ios-install.sh",
+    "sim": "node tools/sim.js"
   }
 }

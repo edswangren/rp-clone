@@ -97,6 +97,12 @@ final class NativeStore: NSObject, WKScriptMessageHandler, WKNavigationDelegate 
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(safe)
             guard (try? text.write(to: url, atomically: true, encoding: .utf8)) != nil else { return }
             share(url, from: message.webView)
+        #if DEBUG
+        case "e2e":   // tools/sim.sh: the result of LIFT_E2E_JS, read back from Documents/e2e-out.json
+            if let value = body["value"] as? String {
+                try? value.write(to: documents.appendingPathComponent("e2e-out.json"), atomically: true, encoding: .utf8)
+            }
+        #endif
         default:
             break
         }
@@ -105,6 +111,7 @@ final class NativeStore: NSObject, WKScriptMessageHandler, WKNavigationDelegate 
     #if DEBUG
     /// Debug builds only: run the JS in env LIFT_E2E_JS after the page loads (simctl launch with
     /// SIMCTL_CHILD_LIFT_E2E_JS=...), so tests can drive the real UI and native bridge without tap automation.
+    /// tools/sim.sh wraps it and posts the result back as {op: 'e2e'}.
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard let js = ProcessInfo.processInfo.environment["LIFT_E2E_JS"], !js.isEmpty else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { webView.evaluateJavaScript(js) }
