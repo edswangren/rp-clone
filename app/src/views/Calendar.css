@@ -3,14 +3,14 @@
 .cal { background: #1b1c1e; padding: 14px var(--pad) 18px; border-bottom: 1px solid var(--line); }
 .cal h2 { margin: 0 0 12px; font-size: 20px; text-transform: none; letter-spacing: 0; color: var(--text); font-weight: 700; }
 .cal .cols { display: grid; gap: 8px; }
-.cal .wk { text-align: center; font-size: 15px; font-weight: 700; line-height: 18px; }
-.cal .wk small { display: block; font-size: 11px; font-weight: 400; color: var(--dim); }
+.cal .wk { text-align: center; font: 500 12px/18px var(--mono); }
+.cal .wk small { display: block; font: 400 11px/16px 'TASA Orbiter', sans-serif; color: var(--dim); }
 .cal .cols.days { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
 .cal a { position: relative; display: block; text-align: center; padding: 8px 0; border-radius: 3px; background: var(--card);
-  border: 1px solid var(--line); text-decoration: none; font: 15px/20px ui-monospace, Menlo, monospace; color: var(--text); }
+  border: 1px solid var(--line); text-decoration: none; font: 300 13px/18px var(--mono); letter-spacing: -.2px; color: var(--text); }
 .cal a.done { background: var(--accent-soft); border-color: rgba(16, 185, 129, .35); color: #7fe3bf; }
 .cal a.started { background: rgba(224, 179, 65, .18); border-color: rgba(224, 179, 65, .35); color: #f1dc9b; }
 .cal a.here { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .cal a.current::after { content: ''; position: absolute; top: 4px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--text); }
-.cal a .date { font-size: 13px; letter-spacing: -.3px; }
+.cal a .date { letter-spacing: -.5px; }
 .cal a sup { font-size: 10px; line-height: 0; margin-left: 1px; }

@@ -32,10 +32,15 @@ esbuild.buildSync({
 
 const copied = ['index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 for (const f of copied) fs.copyFileSync(path.join(app, f), path.join(out, f));
-fs.copyFileSync(path.join(app, 'src', 'fonts', 'OFL.txt'), path.join(out, 'OFL.txt')); // the font's licence
+// Licences of the bundled fonts (SIL OFL) and icons (Phosphor, MIT) ship with the site.
+const licences = [
+  ...fs.readdirSync(path.join(app, 'src', 'fonts')).filter((f) => f.endsWith('.txt')).map((f) => path.join(app, 'src', 'fonts', f)),
+  path.join(app, 'src', 'ui', 'LICENSE-phosphor.txt'),
+];
+for (const f of licences) fs.copyFileSync(f, path.join(out, path.basename(f)));
 
 // Offline cache: everything the page loads. './' is the start URL.
-const files = fs.readdirSync(out).filter((f) => f !== 'OFL.txt').sort();
+const files = fs.readdirSync(out).filter((f) => !f.endsWith('.txt')).sort();
 const hash = crypto.createHash('sha256');
 for (const f of files) hash.update(f + '\0').update(fs.readFileSync(path.join(out, f)));
 const version = hash.digest('hex').slice(0, 10);

@@ -1,10 +1,25 @@
 /* Lift: dark theme, shared styles (tokens, font, reset, tabs, top bar, lists, forms, buttons, banner,
    empty states). Component styles live next to their .jsx (views/*.css, ui/*.css). Sizes and colors
    follow measurements of the reference app at 390pt width: see docs/DESIGN.md before changing them. */
+/* Fonts (SIL OFL, licences in app/src/fonts/): TASA Orbiter for text, Funnel Display for headings
+   (page and sheet titles, exercise and meso names), Martian Mono for calendar cells and small numerals. */
 @font-face {
   font-family: 'TASA Orbiter';
   src: url('../fonts/TASAOrbiter.ttf') format('truetype');
   font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Funnel Display';
+  src: url('../fonts/FunnelDisplay.ttf') format('truetype');
+  font-weight: 300 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Martian Mono';
+  src: url('../fonts/MartianMono.ttf') format('truetype');
+  font-weight: 100 800;
+  font-stretch: 75% 112.5%;
   font-display: swap;
 }
 :root {
@@ -14,6 +29,8 @@
   --warn: #e0b341; --bad: #ef6461; --badge: #3b4580; --note: #6b5a2a; --ss: #8b93ff;
   --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
   --pad: 16px;
+  --display: 'Funnel Display', 'TASA Orbiter', -apple-system, system-ui, sans-serif;
+  --mono: 'Martian Mono', ui-monospace, Menlo, monospace;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
@@ -21,6 +38,7 @@ body { font: 16px/1.5 'TASA Orbiter', -apple-system, system-ui, sans-serif; -web
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 input, select { font: inherit; color: inherit; }
 a { color: inherit; }
+h1, .exname, .item .title, .cal h2 { font-family: var(--display); }
 svg { display: block; }
 #view { max-width: 640px; margin: 0 auto; padding-bottom: calc(72px + var(--safe-b)); }
 
