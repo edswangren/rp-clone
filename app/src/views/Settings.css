@@ -1,0 +1,4 @@
+/* Settings (Settings.jsx): the library link row. */
+.item.link { text-decoration: none; }
+.item .chev { color: var(--dim); flex: none; }
+.item .chev svg { width: 20px; height: 20px; }

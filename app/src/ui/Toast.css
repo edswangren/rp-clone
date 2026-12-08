@@ -1,0 +1,4 @@
+#toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + var(--safe-b)); background: #3a3c40;
+  padding: 10px 16px; border-radius: 6px; z-index: 30; font-size: 15px; max-width: 90vw; display: flex; gap: 14px;
+  align-items: center; box-shadow: 0 4px 16px rgba(0, 0, 0, .4); }
+#toast button { color: var(--accent); font-weight: 600; }

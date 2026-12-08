@@ -1,6 +1,6 @@
 # STATE
 
-**Updated:** 2026-12-08 (RP-style polish, history sheet, dev tooling)
+**Updated:** 2026-12-08 (Preact refactor, swipe drawers, exercise catalog, reps info, font)
 
 ## Where things stand
 
@@ -34,6 +34,8 @@ Assume the next meso repeats this structure (`32108`, 4 days, same list) unless 
 - **App (user, 2026-12-06):** phone PWA on GitHub Pages (repo made public; `data/raw/` stays gitignored), on-device storage + JSON export/import, no accounts or sync. MVP = report 05's "must" list plus exercise history, trend icons, swap/add/reorder exercises, exercise notes and a simple exercise library (names only, user can add). Skipped: feedback prompts, custom increments, templates, myoreps.
 - **App look (user, 2026-12-08):** match RP's mobile layout (measured specs in `docs/DESIGN.md`), "nice but not too much". Polish pass done: full-bleed cards, 32px fields, 27px log boxes, RP-style top bar with progress bar, calendar dropdown (replaces prev/next arrows and the Plan grid), history button on every exercise opening a history sheet, Mesocycles list as the second tab. No paid developer account: reinstall weekly with `npm run phone`; it backs up the phone's data first.
 - **App behavior choices (made while building; revisit if they feel wrong):** a day is stored only once touched; untouched days are derived (exercise list from the latest earlier touched week of that day, sets from the model). Deload is not blocked when accumulation days are unfinished (a banner warns). Replace is refused once a set of that exercise is logged. Weight edits auto-fill later sets that showed the same weight (RP's default setting). Imported RP days with no logged/skipped set are not imported (RP's stored future rows were stale). New meso: source week defaults to the last fully finished hard week (what RP's copy screen recommends), per-slot fallback to the latest completed week, 3 sets each.
+
+- **App refactor + features (user, 2026-12-08):** UI rewritten in Preact + JSX, bundled by esbuild (layout and patterns in `docs/APP-DEV.md`). All bottom sheets swipe down to dismiss (grab handle; no X / Cancel / "Got it"). The exercise library is pre-filled with a 300-exercise catalog (RP's names, muscle group, equipment; `app/src/core/catalog.js`); `state.library` now holds only custom names. Catalog equipment feeds the model's increments (changes vs. the old name guess: Thrusters → dumbbell, V-Up (Weighted) → bodyweight). Known limitation: assisted-machine exercises are treated as bodyweight (reps only). Muscle-group tags above exercise runs. Info icon on REPS opens a "Target reps" drawer that varies by week (normal / last hard week / deload). Font: TASA Orbiter (OFL), bundled.
 
 ## Open questions
 

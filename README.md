@@ -73,7 +73,7 @@ Current block: **Meso 3**, 5 weeks, RIR `32108`, 4 days (Mon / Tue / Thu / Fri).
 
 ## The app
 
-`app/` is a static, dependency-free PWA over the model: `core.js` (all app logic, global `APP`, tested in `app/core.test.js`), `app.js` (UI), `sw.js` (offline cache). Data stays in the browser's storage on the device; Settings → Export/Import moves it as one JSON file.
+`app/` is a static PWA over the model, built from `app/src/` (Preact + JSX, bundled by esbuild): `core/` (all app logic, pure and tested), `lib/` (store, router), `ui/` and `views/` (components), `sw.js` (offline cache). See `docs/APP-DEV.md`. Data stays in the browser's storage on the device; Settings → Export/Import moves it as one JSON file.
 
 ```sh
 npm start          # build to _site/ and serve http://127.0.0.1:8080/  (node tools/serve.js 8080 0.0.0.0 for a phone on the LAN)
@@ -88,7 +88,7 @@ Pushing to `main` runs the tests and deploys `_site/` (app + `model/progression.
 
 ```
 model/                 progression model: progression.js, SPEC.md, tests
-app/                   the PWA (core.js logic + tests, app.js UI, sw.js, manifest, icons)
+app/                   the PWA (src/ = Preact sources: core logic + tests, views; sw.js, manifest, icons)
 ios/                   iOS shell for the web app (Lift.xcodeproj, LiftApp.swift)
 tools/*.js, *.sh       build-site, serve, make-backup, ios-install
 tools/flatten.py       RP export JSON → per-set CSV

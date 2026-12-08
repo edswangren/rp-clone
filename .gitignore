@@ -17,3 +17,6 @@ _site/
 build/
 ios/Lift/Web/
 ios/**/xcuserdata/
+
+# npm dependencies (npm ci)
+node_modules/

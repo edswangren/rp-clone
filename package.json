@@ -3,15 +3,25 @@
   "private": true,
   "description": "Free reimplementation of RP Hypertrophy's weekly weight/rep prescription",
   "license": "UNLICENSED",
-  "engines": { "node": ">=22.8" },
+  "engines": {
+    "node": ">=22.8"
+  },
   "scripts": {
-    "test": "node --test \"model/*.test.js\" \"app/*.test.js\"",
+    "test": "node --test \"model/*.test.js\" \"app/src/**/*.test.js\"",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \"model/*.test.js\"",
+    "test:coverage:app": "node --test --experimental-test-coverage --test-coverage-include=\"app/src/core/**\" --test-coverage-exclude=\"**/*.test.js\" --test-coverage-lines=100 --test-coverage-branches=95 --test-coverage-functions=100 \"app/src/core/*.test.js\"",
     "flatten": "python3 -I tools/flatten.py data/raw/export/rp-training-data.json data/raw/sets.csv",
     "build": "node tools/build-site.js",
     "start": "node tools/serve.js",
     "backup": "node tools/make-backup.js",
     "phone": "tools/ios-install.sh",
     "sim": "node tools/sim.js"
+  },
+  "dependencies": {
+    "preact": "^10.29.8"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "preact-render-to-string": "^6.8.3"
   }
 }

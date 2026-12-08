@@ -10,7 +10,7 @@ const host = process.argv[3] || '127.0.0.1';
 const dir = path.join(__dirname, '..', '_site');
 execFileSync(process.execPath, [path.join(__dirname, 'build-site.js'), dir], { stdio: 'inherit' });
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
+  '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.ttf': 'font/ttf' };
 http.createServer((req, res) => {
   const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const file = path.join(dir, p.endsWith('/') ? p + 'index.html' : p);

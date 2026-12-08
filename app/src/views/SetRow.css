@@ -1,0 +1,26 @@
+/* One set (SetRow.jsx): 10px vertical padding, 56px pitch; fields 32 high; log box 27 (DESIGN.md).
+   The row grid is shared with the column heads in ExerciseCard.css. */
+.row { padding-top: 10px; padding-bottom: 10px; }
+.row + .row { border-top: 1px solid var(--line); }
+.setmenu { width: 32px; height: 32px; display: grid; place-items: center; color: var(--text); margin-left: -8px; }
+.setmenu svg { width: 22px; height: 22px; }
+.row.logged .setmenu { color: var(--dim); }
+.cell { position: relative; padding: 0 12px; }
+.field { display: block; width: 100%; height: 32px; padding: 0 4px; text-align: center; background: var(--field); border: 1px solid var(--line);
+  border-radius: 2px; font-size: 16px; outline: none; -webkit-appearance: none; appearance: none; }
+.field:focus { border-color: var(--accent); }
+.field::placeholder { color: var(--dim); opacity: 1; }
+.field[disabled] { color: var(--faint); -webkit-text-fill-color: var(--faint); opacity: 1; }
+.row.skipped .field { text-decoration: line-through; }
+/* the recommended weight range shows under the weight field while it is focused */
+.range { position: absolute; left: 0; right: 0; top: 33px; text-align: center; font-size: 10px; line-height: 10px; color: var(--dim); display: none; }
+.cell:focus-within .range { display: block; }
+.trend { display: grid; place-items: center; color: var(--text); }
+.trend svg { width: 22px; height: 22px; }
+.log { justify-self: end; width: 35px; height: 36px; display: grid; place-items: center; padding-right: 4px; }
+.log .box { width: 27px; height: 27px; border-radius: 3px; border: 3px solid var(--faint); display: grid; place-items: center; }
+.log.next .box { border-color: var(--accent); }
+.log.complete .box { background: var(--accent-fill); border-color: var(--accent-fill); }
+.log.complete svg { width: 17px; height: 17px; }
+.log.skipped .box { border-style: dashed; border-width: 2px; }
+.log.skipped .box::after { content: ''; width: 9px; height: 2px; background: var(--dim); }

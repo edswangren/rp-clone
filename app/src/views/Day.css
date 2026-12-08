@@ -1,0 +1,4 @@
+/* Day screen (Day.jsx): the "+ Add exercise" button under the cards. Top bar, progress and banner are in
+   styles/base.css; cards in ExerciseCard.css. */
+.addex { display: block; width: calc(100% - 2 * var(--pad)); margin: 16px auto 0; padding: 12px; border: 1px dashed rgba(244, 246, 248, .2);
+  border-radius: 4px; color: var(--dim); font-size: 15px; }

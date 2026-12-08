@@ -1,8 +1,9 @@
 // Offline cache for the app shell. Serves from cache, refreshes the cache in the background,
-// so a new deploy shows on the next launch. Bump VERSION to drop old caches.
+// so a new deploy shows on the next launch. tools/build-site.js stamps VERSION (a hash of the built
+// files, so each deploy drops old caches) and FILES (the built file list); don't edit them by hand.
 'use strict';
-var VERSION = 'v2';
-var FILES = ['./', 'index.html', 'app.css', 'app.js', 'core.js', 'progression.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+var VERSION = 'dev';
+var FILES = [];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));

@@ -1,0 +1,8 @@
+.picker input { position: sticky; top: 33px; z-index: 1; }
+.picklist { margin-top: 8px; }
+.pickgroup h4 { margin: 14px var(--pad) 2px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--dim); }
+.picklist .opt { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.picklist .opt small { color: var(--dim); font-size: 13px; flex: none; }
+.picklist .opt + .opt { border-top: 1px solid var(--line); }
+.picklist .opt.add { color: var(--accent); }

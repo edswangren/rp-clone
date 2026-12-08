@@ -1,0 +1,4 @@
+/* Exercise library (Library.jsx): search field and entries (lists from styles/base.css). */
+.libsearch { padding: 12px var(--pad) 0; }
+.libname { text-align: left; }
+.item.libadd { width: 100%; text-align: left; color: var(--accent); font-size: 17px; }

@@ -1,0 +1,26 @@
+/* Exercise card (ExerciseCard.jsx): full-bleed; top padding 16, bottom 8 + the last row's 10 (DESIGN.md). */
+.ex { background: var(--card); margin-top: 12px; padding: 16px 0 8px; }
+
+/* muscle-group tag: first card of a run of exercises with the same muscle */
+.muscletag { display: inline-block; margin: 0 var(--pad) 10px; padding: 1px 6px; background: #284d43;
+  border: 1px solid rgba(16, 185, 129, .45); border-radius: 3px; font-size: 13px; line-height: 18px; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .04em; }
+
+.exhead { display: flex; align-items: flex-start; gap: 16px; padding: 0 var(--pad); }
+.exname { flex: 1; min-width: 0; text-align: left; font-size: 18px; line-height: 22px; font-weight: 700; }
+.exhead .icon { margin-top: -5px; }
+.exsub { padding: 1px var(--pad) 0; color: var(--dim); font-size: 14px; line-height: 18px; }
+.exsub button { color: var(--dim); text-decoration: underline; text-underline-offset: 2px; }
+.note { margin: 10px var(--pad) 0; background: var(--note); color: #f6e7b8; border-radius: 3px; padding: 5px 10px; font-size: 14px; line-height: 20px; }
+
+/* set table: column heads share the row grid (SetRow.css) */
+.colheads, .row { display: grid; grid-template-columns: 32px 1fr 1fr 41px 41px; align-items: center; padding-right: var(--pad); margin-left: var(--pad); }
+.colheads { margin-top: 12px; font-size: 14px; font-weight: 500; line-height: 18px; text-align: center; }
+.colheads > span:last-child { padding-right: 4px; }
+/* REPS stays centered over its field; the info button hangs to its right without changing the 18px line */
+.repshead { position: relative; display: inline-block; }
+.repshead .info { position: absolute; left: 100%; top: 50%; width: 28px; height: 28px; margin-top: -14px; display: grid; place-items: center;
+  color: var(--dim); }
+.repshead .info svg { width: 16px; height: 16px; }
+.nosets { padding: 10px var(--pad) 10px; color: var(--dim); font-size: 14px; }
+.nosets button { color: var(--text); text-decoration: underline; }

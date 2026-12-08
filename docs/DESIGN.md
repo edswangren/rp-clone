@@ -1,8 +1,9 @@
 # App design reference
 
 The app's look follows RP Hypertrophy's mobile layout: the user knows it and asked for it. Copy **layout,
-sizes and colors** (measured below). Never copy RP's logo, name, font files, icons or text; our icons are
-simple line SVGs drawn in `app/app.js` (`ICON`), and the font is the system font.
+sizes and colors** (measured below). Never copy RP's logo, name, icons or text; our icons are
+simple line SVGs in `app/src/ui/icons.jsx`. The font is TASA Orbiter (SIL OFL, `app/src/fonts/` with its
+license), the same open-source family RP uses, bundled from its public release, with a system-font fallback.
 
 ## Reference screens (local only)
 
@@ -40,13 +41,16 @@ The user cancelled RP, so access may lapse; if the folder is missing, use the me
 | Log box | 27px, 3px border at 30% alpha, radius 3; next = green border; logged = green fill + check | `.log .box` |
 | Columns | kebab 32 · weight · reps · trend 41 · log 41, right padding 16 | `.row` grid |
 | Header icons | 24px glyphs in 32px targets, 16px apart | `.icon` |
-| History | bottom sheet: "Exercise history" 28/700, exercise name sub; groups "MESO 3 - 5 WEEKS"; rows "180 lb × 10, 9, 9" left, "WEEK 4 - DAY 3" + date right; deload rows dim with a DELOAD tag | `showHistory`, `.hrow` |
-| Calendar | dropdown under the top bar: week columns (number + "N RIR", last "DL"), day cells in monospace weekday abbreviations; done green, here outlined green, next-to-do dot | `renderCal`, `.cal` |
-| Meso list | name 18/700, "5 WEEKS - 4 DAYS/WEEK" small caps dim, CURRENT badge (indigo) or done check, kebab | `renderPlan` |
+| History | bottom sheet: "Exercise history" 28/700, exercise name sub; groups "MESO 3 - 5 WEEKS"; rows "180 lb × 10, 9, 9" left, "WEEK 4 - DAY 3" + date right; deload rows dim with a DELOAD tag | `views/HistorySheet.jsx`, `.hrow` |
+| Calendar | dropdown under the top bar: week columns (number + "N RIR", last "DL"), day cells in monospace weekday abbreviations; done green, here outlined green, next-to-do dot | `views/Calendar.jsx`, `.cal` |
+| Muscle tag | pill above the first exercise of a run with the same muscle ("GLUTES"): bg ≈ `#284d43`, 1px border = accent at 45%, uppercase 13px; none for custom exercises | `.muscletag` |
+| Drawers | slide up over a 60% black backdrop; grab handle 36×5 at the top; swipe down (or tap the backdrop) to dismiss; no close/Cancel/"Got it" buttons | `ui/Sheet.jsx` |
+| Reps info | info icon in the REPS column head opens a "Target reps" drawer; text depends on the week (normal / last hard week / deload), our own wording | `views/RepsInfoSheet.jsx` |
+| Meso list | name 18/700, "5 WEEKS - 4 DAYS/WEEK" small caps dim, CURRENT badge (indigo) or done check, kebab | `views/Mesos.jsx` |
 
 ## Deliberate differences
 
 - Bottom tab bar (Workout / Mesocycles / Settings): RP uses a side menu.
-- No muscle-group tags or grouping (no data for them); one card per exercise.
+- Drawers have no close buttons at all (RP has an X on some and a "Got it" on info cards).
 - The recommended weight range shows under the weight field only while it is focused.
 - Week RIR is in the top bar's subtitle ("• 0 RIR" / "• Deload").

@@ -1,0 +1,12 @@
+/* Exercise history sheet (HistorySheet.jsx): groups per meso, rows "180 lb × 10, 9, 9" | "WEEK 4 - DAY 3" + date. */
+.hgroup { border-bottom: 6px solid #1e1f21; padding-bottom: 4px; }
+.hgroup h2 { color: var(--text); opacity: .85; font-size: 14px; margin: 18px var(--pad) 4px; }
+.hrow { display: flex; align-items: center; gap: 12px; padding: 12px var(--pad); text-decoration: none; }
+.hrow + .hrow { border-top: 1px solid var(--line); }
+.hrow .sets { flex: 1; font-size: 19px; font-variant-numeric: tabular-nums; }
+.hrow .sets small { font-size: 13px; }
+.hrow .when { text-align: right; color: var(--dim); font-size: 13px; line-height: 18px; text-transform: uppercase; }
+.hrow .when b { font-size: 16px; font-weight: 600; color: var(--text); opacity: .75; }
+.hrow .when .date { text-transform: none; font-size: 12px; }
+.hrow.deload .sets { color: var(--dim); }
+.hrow .tag { display: block; font-size: 11px; color: var(--dim); letter-spacing: .04em; }

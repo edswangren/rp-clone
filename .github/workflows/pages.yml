@@ -1,4 +1,4 @@
-# Test, then deploy the app (app/ + model/progression.js) to GitHub Pages. Only the built site is published.
+# Test, then build (tools/build-site.js bundles app/src/ with esbuild) and deploy the app to GitHub Pages. Only the built site is published.
 name: pages
 on:
   push:
@@ -22,6 +22,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npm test
       - run: npm run build
       - uses: actions/configure-pages@v5

@@ -4,7 +4,7 @@ Free reimplementation of RP Hypertrophy's weekly weight/rep prescription. Start 
 
 ## Commands
 
-- `npm test`: all tests, model + app (Node ≥ 22.8, no deps). Must pass before any commit.
+- `npm ci` once after cloning (Preact, esbuild). `npm test`: all tests, model + app (Node ≥ 22.8). Must pass before any commit.
 - `npm run phone`: build the iOS shell and install it on the connected, unlocked iPhone (backs up the phone's data to `data/raw/phone-backups/` first).
 - `npm run sim -- [--build] [--reset] [--route '#/…'] [--js '…'] [--shot out.png]`: run the iOS shell in the booted simulator, drive it with JS, screenshot. App workflow: `docs/APP-DEV.md` (skill `app-change`); design specs: `docs/DESIGN.md`.
 - `npm start`: build and serve the app locally; `npm run backup`: build `data/raw/app-import.json` for the app's Import.
@@ -21,4 +21,4 @@ Free reimplementation of RP Hypertrophy's weekly weight/rep prescription. Start 
 - Never commit `data/raw/` (personal training data) or `research/sources/` (third-party text). Both are gitignored.
 - The user has cancelled RP. The export in `data/raw/export/` is final; there is no RP app to query.
 - `archive/` is history only; don't build on it.
-- App logic goes in `app/core.js` (pure, tested); `app/app.js` only renders and wires events. The repo is public: never commit personal data.
+- App logic goes in `app/src/core/` (pure, tested); views only render and call `act()`. Follow the patterns in `docs/APP-DEV.md`. The repo is public: never commit personal data.

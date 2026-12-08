@@ -1,0 +1,4 @@
+/* "Target reps" sheet (RepsInfoSheet.jsx). */
+.repsinfo { padding-bottom: 8px; }
+.repsinfo p { margin: 12px var(--pad) 0; font-size: 16px; line-height: 1.45; }
+.repsinfo p.dim { color: var(--dim); font-size: 15px; }

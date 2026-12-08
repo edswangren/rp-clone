@@ -1,9 +1,8 @@
-'use strict';
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const APP = require('./core.js');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import * as APP from './index.js';
 
 // ------------------------------------------------------------------ fixtures
 
@@ -65,7 +64,9 @@ test('fromRpExport: mesos oldest first, ids from keys, source link, plan, labels
   assert.equal(APP.getMeso(s, 'old').endedAt, APP.today(new Date('2026-02-01T00:00:00Z')));
   assert.equal(cur.endedAt, null);
   assert.equal(s.bodyweight, 180);
-  assert.deepEqual(s.library, ['Bench Press', 'Deadlift', 'Pullup']);
+  assert.deepEqual(s.library, []); // custom names only; used names join the library via libraryEntries
+  const custom = APP.libraryEntries(s).filter((e) => e.custom).map((e) => e.name);
+  assert.deepEqual(custom, ['Bench Press', 'Pullup']); // Deadlift is a catalog name
 });
 
 test('fromRpExport: only days with a logged or skipped set are stored', () => {
@@ -118,7 +119,7 @@ test('loadState: validates schema, fills defaults, repairs current meso', () => 
   const back = APP.loadState(raw);
   assert.equal(back.currentMesoId, 'cur');
   assert.deepEqual(back.mesos[0].days, {});
-  assert.ok(back.library.includes('Bench Press'));
+  assert.deepEqual(back.library, []);
   assert.notEqual(back, raw);
   const empty = APP.loadState({ schema: 1, mesos: [] });
   assert.equal(empty.currentMesoId, null);
@@ -455,8 +456,8 @@ test('helpers: num, dayKey, getMeso, clone, today', () => {
 
 // ------------------------------------------------------------------ real data (skips without the export)
 
-const EXPORT = path.join(__dirname, '..', 'data', 'raw', 'export', 'rp-training-data.json');
-const MANUAL = path.join(__dirname, '..', 'data', 'raw', 'manual-log.csv');
+const EXPORT = path.join(import.meta.dirname, '..', '..', '..', 'data', 'raw', 'export', 'rp-training-data.json');
+const MANUAL = path.join(import.meta.dirname, '..', '..', '..', 'data', 'raw', 'manual-log.csv');
 
 test('real export: Meso 3 continues at week 4 day 4 with the targets RP showed', { skip: !fs.existsSync(EXPORT) && 'no export' }, () => {
   const rows = fs.existsSync(MANUAL) ? APP.parseCsv(fs.readFileSync(MANUAL, 'utf8')) : [];
@@ -491,4 +492,107 @@ test('real export: Meso 3 continues at week 4 day 4 with the targets RP showed',
   assert.deepEqual(first['Pullup (Normal Grip)'], [196, '8 RIR']);
   assert.deepEqual(first['Barbell Upright Row'], [40, '10']);
   assert.equal(APP.recommendedSeedWeek(m), 3); // RP's copy screen recommended week 3
+});
+
+// ------------------------------------------------------------------ exercise catalog and library
+
+test('exerciseInfo / modelEquipment / equipmentLabel', () => {
+  assert.deepEqual(APP.exerciseInfo('deadlift'), { name: 'Deadlift', muscle: 'back', equipment: 'barbell', load: 'load' });
+  assert.equal(APP.exerciseInfo('My Thing'), null);
+  assert.equal(APP.exerciseInfo(null), null);
+  // catalog types drive the model; pulldowns keep the model's 'machine'; unknown names use the model's guess
+  assert.equal(APP.modelEquipment('V-Up (Weighted)'), 'bodyweight');
+  assert.equal(APP.modelEquipment('Ab Wheel'), 'bodyweight');
+  assert.equal(APP.modelEquipment('Dip Machine'), 'machine');
+  assert.equal(APP.modelEquipment('Pulldown (Wide Grip)'), 'machine');
+  assert.equal(APP.modelEquipment('Hack Squat'), 'machine');
+  assert.equal(APP.modelEquipment('Smith Machine Row'), 'machine');
+  assert.equal(APP.modelEquipment('Freemotion Y-Raises'), 'cable');
+  assert.equal(APP.modelEquipment('Thrusters'), 'dumbbell');
+  assert.equal(APP.modelEquipment('Ring Pushup'), 'bodyweight');
+  assert.equal(APP.equipmentLabel('Pulldown (Wide Grip)'), 'Cable');
+  assert.equal(APP.equipmentLabel('Smith Machine Row'), 'Smith machine');
+  assert.equal(APP.equipmentLabel('Freemotion Y-Raises'), 'Freemotion');
+  assert.equal(APP.equipmentLabel('Pullup (Wide Grip)'), 'Bodyweight');
+  assert.equal(APP.equipmentLabel('Assisted Dip'), 'Assisted machine');
+  assert.equal(APP.equipmentLabel('Ring Pushup'), 'Bodyweight');
+  assert.equal(APP.equipmentLabel('Zercher Squat'), 'Barbell');
+});
+
+test('the catalog has unique names and known muscles', () => {
+  const s = APP.emptyState();
+  const all = APP.libraryEntries(s);
+  assert.ok(all.length >= 300);
+  assert.equal(new Set(all.map((e) => e.name.toLowerCase())).size, all.length);
+  all.forEach((e) => assert.ok(APP.MUSCLES.includes(e.muscle), e.name));
+});
+
+test('libraryEntries / searchLibrary / addToLibrary / removeFromLibrary', () => {
+  const s = state();
+  APP.addToLibrary(s, '  Ring Pushup ');
+  APP.addToLibrary(s, 'ring pushup'); // duplicate, other case
+  APP.addToLibrary(s, 'deadlift'); // catalog name: not custom
+  APP.addToLibrary(s, 'Ab Curl');
+  assert.deepEqual(s.library, ['Ab Curl', 'Ring Pushup']);
+  const custom = APP.libraryEntries(s).filter((e) => e.custom);
+  assert.deepEqual(custom.map((e) => [e.name, e.removable, e.muscle]), [
+    ['Ab Curl', true, null], ['Bench Press', false, null], ['Pullup', false, null], ['Ring Pushup', true, null]]);
+  assert.deepEqual(APP.searchLibrary(s, 'pulldown wide').map((e) => e.name), ['Pulldown (Wide Grip)']);
+  assert.ok(APP.searchLibrary(s, 'calves').every((e) => e.muscle === 'calves' || /calves/i.test(e.name)));
+  assert.equal(APP.searchLibrary(s, '').length, APP.libraryEntries(s).length);
+  APP.removeFromLibrary(s, 'Ab Curl');
+  assert.deepEqual(s.library, ['Ring Pushup']);
+  s.library.push('Deadlift'); // old states stored catalog names: never removable
+  assert.equal(APP.libraryEntries(s).find((e) => e.name === 'Deadlift').removable, false);
+});
+
+test('dayView: catalog muscle and equipment label; catalog bodyweight exercises use bodyweight', () => {
+  const s = state();
+  APP.addExercise(s, 'cur', 3, 1, 'Ab Wheel');
+  const v = APP.dayView(s, 'cur', 3, 1);
+  const ab = v.exercises[2];
+  assert.equal(ab.muscle, 'abs');
+  assert.equal(ab.equipment, 'Bodyweight');
+  assert.equal(ab.bodyweight, true);
+  assert.equal(ab.sets[0].shownWeight, 180);
+  assert.equal(v.exercises[0].muscle, null); // 'Bench Press' is not a catalog name
+});
+
+// ------------------------------------------------------------------ week phase, toggle, mesos, history groups
+
+test('weekPhase: normal, final accumulation week, deload', () => {
+  const m = APP.getMeso(state(), 'cur'); // 32108
+  assert.deepEqual([1, 2, 3, 4, 5].map((w) => APP.weekPhase(m, w)), ['normal', 'normal', 'normal', 'final', 'deload']);
+  assert.equal(APP.weekPhase({ microRirs: '3210' }, 4), 'final');
+  assert.equal(APP.dayView(state(), 'cur', 4, 1).phase, 'final');
+});
+
+test('toggleSet logs a ready set and undoes a logged one', () => {
+  const s = state();
+  assert.equal(APP.toggleSet(s, ref(3, 1, 0, 0)), null);
+  assert.equal(APP.getMeso(s, 'cur').days['3|1'].exercises[0].sets[0].status, 'complete');
+  assert.equal(APP.toggleSet(s, ref(3, 1, 0, 0)), null);
+  assert.equal(APP.getMeso(s, 'cur').days['3|1'].exercises[0].sets[0].status, 'ready');
+});
+
+test('renameMeso / makeCurrent / deleteMeso', () => {
+  const s = state();
+  assert.equal(APP.renameMeso(s, 'old', '  '), 'Enter a name.');
+  assert.equal(APP.renameMeso(s, 'old', ' Winter '), null);
+  assert.equal(APP.getMeso(s, 'old').name, 'Winter');
+  APP.makeCurrent(s, 'old');
+  assert.equal(s.currentMesoId, 'old');
+  APP.makeCurrent(s, 'nope');
+  assert.equal(s.currentMesoId, 'old');
+  APP.deleteMeso(s, 'cur');
+  assert.equal(s.currentMesoId, 'old');
+  APP.deleteMeso(s, 'old');
+  assert.equal(s.currentMesoId, null);
+  assert.deepEqual(s.mesos, []);
+});
+
+test('groupByWeight merges consecutive sets at one weight', () => {
+  assert.deepEqual(APP.groupByWeight([{ weight: 180, reps: 10 }, { weight: 180, reps: 9 }, { weight: 170, reps: 12 }, { weight: 180, reps: 8 }]),
+    [{ weight: 180, reps: [10, 9] }, { weight: 170, reps: [12] }, { weight: 180, reps: [8] }]);
+  assert.deepEqual(APP.groupByWeight([]), []);
 });
