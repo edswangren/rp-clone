@@ -11,7 +11,7 @@ import { TopBar } from '../ui/TopBar.jsx';
 import { menu } from '../ui/sheets.jsx';
 import { pickExercise } from '../ui/ExercisePicker.jsx';
 import { Calendar } from './Calendar.jsx';
-import { StopwatchBar, stopwatchIcon } from './Stopwatch.jsx';
+import { openStopwatch } from './Stopwatch.jsx';
 import { getStopwatch } from '../lib/stopwatch.js';
 import { ExerciseCard, editBodyweight } from './ExerciseCard.jsx';
 import './Day.css';
@@ -82,7 +82,7 @@ export function Day({ mesoId, week, day }) {
         {v.finished && (
           <span class="donemark" title={v.date ? 'Done ' + longDate(v.date) : 'Done'}><Icon name="check" /></span>
         )}
-        <button class={'icon' + (getStopwatch() ? ' on' : '')} aria-label="Stopwatch" onClick={stopwatchIcon}>
+        <button class={'icon' + (getStopwatch() ? ' on' : '')} aria-label="Stopwatch" onClick={openStopwatch}>
           <Icon name="timer" />
         </button>
         <button class={'icon' + (calOpen ? ' on' : '')} aria-label="Weeks and days" onClick={() => setCalOpen((o) => !o)}>
@@ -100,8 +100,6 @@ export function Day({ mesoId, week, day }) {
           {g.exercises.map((e) => <ExerciseCard key={e.index} at={at} view={v} ex={e} next={next} />)}
         </section>
       ))}
-      <button class="addex" onClick={() => addExercise(at)}>+ Add exercise</button>
-      <StopwatchBar />
-    </>
+      <button class="addex" onClick={() => addExercise(at)}>+ Add exercise</button>    </>
   );
 }
