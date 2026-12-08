@@ -1,5 +1,6 @@
 // Built-in exercise catalog: [name, muscle group, equipment, load type]. Names follow RP Hypertrophy's
-// naming so history imported from RP matches. Look entries up through exercises.js, not directly.
+// naming so history imported from RP matches. Muscles must agree with the muscleGroupId RP's export records
+// for the user's exercises (checked: all 30 do). Look entries up through exercises.js, not directly.
 //   equipment: barbell | dumbbell | cable | machine | smith | freemotion | other | none
 //   load:      load (external) | bodyweight (bodyweight only) | bodyweight+load | assisted
 export const CATALOG = [

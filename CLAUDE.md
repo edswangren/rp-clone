@@ -8,7 +8,7 @@ Free reimplementation of RP Hypertrophy's weekly weight/rep prescription. Start 
 - `npm run phone`: build the iOS shell and install it on the connected, unlocked iPhone (backs up the phone's data to `data/raw/phone-backups/` first).
 - `npm run sim -- [--build] [--reset] [--route '#/…'] [--js '…'] [--shot out.png]`: run the iOS shell in the booted simulator, drive it with JS, screenshot. App workflow: `docs/APP-DEV.md` (skill `app-change`); design specs: `docs/DESIGN.md`.
 - `npm start`: build and serve the app locally; `npm run backup`: build `data/raw/app-import.json` for the app's Import.
-- `npm run test:coverage`: fails below 100% line/branch/function coverage of `model/`.
+- `npm run test:coverage`: fails below 100% line/branch/function coverage of `model/`; `npm run test:coverage:app`: the same for `app/src/core/` (branches ≥ 95%).
 - `npm run flatten`: `data/raw/export/rp-training-data.json` → `data/raw/sets.csv`.
 - `python3 -I tools/analysis/<script>.py`: inference scripts (stdlib only; read `data/raw/`).
 
