@@ -132,6 +132,14 @@ BW:    Min = Max = bodyweight_today
 - Blank if `Wuser` is outside [Min, Max] (edges inclusive), if R < 5, for extra sets, or if R0 < 5 with bump 1.
 - RP stores this recomputed value as its `repsTarget`, even on rows that were later skipped.
 
+**Optional rep cap** (`repCap`, `capReps`; **not RP behavior**, off unless passed)
+- RP never raises a load that 2.5% cannot round up (a light dumbbell, an empty-ish bar, a cable stack); reps climb week after week instead.
+- With `repCap` set (the app passes 15): if a loaded lift's target reps exceed the cap, add one increment at a time until `R = ROUND_HALF_UP(R0 + bump + (1 − W/W0)/k) ≤ repCap`. Blank if R < 5 (a big relative jump, e.g. 15 → 20 lb).
+- `Max` widens to the new weight, so `repsAtWeight` still works at it.
+- Examples (increment 5): 25×15 → 30×8; 45×15 barbell → 50×12; 15×15 → 20×blank.
+- Skipped for bodyweight lifts, load-less sources (W0 = 0), blank reps and the deload. Also applied to the seeded week 1 (§6).
+- The replay (§12) runs without it.
+
 **Rounding**
 
 | Name | Behaviour | Sheets equivalent |
@@ -207,6 +215,8 @@ Min = CEILING(W0*0.875, 0.25);  Max = FLOOR(W0*(1 + k*MIN(5, R0 − offset − 5
   - (9 − 2) + (1 − 165/180)/0.025 = 10.33 → 10
   - (8 − 2) + 3.33 → 9
 - The replay test asserts this.
+
+**Rep cap:** with `repCap`, a seeded target over the cap moves up by the resolved increment, as in §4 (bump = −offset).
 
 ## 7. Deload week (`deloadSetTarget`, `deloadHalf`, `deloadSetCount`)
 
@@ -286,6 +296,7 @@ Pasting the file into Apps Script or a browser defines exactly one global, `RP`.
 | `setCount` | §8 / §7 / §6 defaults; `0` for mode `none` | `0` / blank = default. Pass it for seeded week 1 and deloads. |
 | `dayIndex` | `1` (`DEFAULT_DAY_INDEX`) | 1-based day position; picks the deload half. |
 | `daysPerWeek` | `4` (`DEFAULT_DAYS_PER_WEEK`) | For the deload half. |
+| `repCap` | none | Optional rep cap for loaded lifts (§4); never in the deload. Not RP behavior. |
 | `seed` | none | Week 1 only: `{history, week, offset}`. `seed.week` **required** (throws); `offset` default 2. Omit for a brand-new meso. |
 
 Returns `{week, rir, isDeload, mode, sourceWeek, skipped, sets[]}`.
@@ -296,13 +307,14 @@ Returns `{week, rir, isDeload, mode, sourceWeek, skipped, sets[]}`.
 
 | Function | Params (defaults) | Returns |
 |---|---|---|
-| `nextSetTarget(p)` | `w0`, `r0`, `skipped` (false), `increment` (default §5), `exercise`, `equipment`, `stepPct` (0.025), `bodyweight`, `bodyweightNow` (w0), `extra` (false) | `{weight, reps, min, max}` (§4) |
+| `nextSetTarget(p)` | `w0`, `r0`, `skipped` (false), `increment` (default §5), `exercise`, `equipment`, `stepPct` (0.025), `bodyweight`, `bodyweightNow` (w0), `extra` (false), `repCap` (none) | `{weight, reps, min, max}` (§4) |
 | `repsAtWeight(p)` | `w`, `w0`, `r0`, `bump` (1, or 0 if `skipped`), `skipped`, `min`/`max` (no check if null), `extra` | reps or null (§4) |
 | `deloadSetTarget(p)` | `w0`, `r0`, `half` (`'first'` unless `'second'`), `increment`, `exercise`, `equipment`, `bodyweight`, `bodyweightNow` (w0), `extra` | `{weight, reps, min, max}` (§7) |
-| `seedSetTarget(p)` | `w0`, `r0`, `offset` (2), `exercise`, `equipment`, `bodyweight`, `bodyweightNow` (w0), `extra` | `{weight, reps, min, max}` (§6); no rounding, no increment |
+| `seedSetTarget(p)` | `w0`, `r0`, `offset` (2), `exercise`, `equipment`, `bodyweight`, `bodyweightNow` (w0), `extra`, `repCap` (none), `increment` (only with `repCap`) | `{weight, reps, min, max}` (§6); no rounding; increment only for the rep cap |
 | `overloadLabel(p)` | `weight`, `reps`, `w0`, `r0`, `repsTarget`, `deload` | `'increase'` / `'maintain'` / `'decrease'` / null (§9) |
 | `weightRange(w0, baseReps, repPct = 0.025)` | | `{min, max}` |
 | `expectedReps(w, w0, r0, bump)` | | unrounded reps; load term 0 when w0 = 0 |
+| `capReps(t, repCap, inc, w0, r0, bump)` | | `t` moved up past the rep cap (§4), or `t` unchanged |
 | `deloadHalf(dayIndex, daysPerWeek)` | | `'first'` / `'second'` |
 | `deloadSetCount(lastWeekSets)` | | `MAX(1, MIN(2, n))` |
 

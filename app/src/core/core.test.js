@@ -488,7 +488,8 @@ test('real export: Meso 3 continues at week 4 day 4 with the targets RP showed',
   assert.deepEqual(first['Bench Press (Medium Grip)'], [205, '6']);
   assert.deepEqual(first['Bench Press (Incline, Medium Grip)'], [145, '5']);
   assert.deepEqual(first['JM Press'], [95, '6']);
-  assert.deepEqual(first['Dumbbell Skullcrusher'], [22.5, '7']);
+  // RP showed 22.5 × 7; the app's dumbbells step by 5 lb (APP.appIncrement), so 0.9 × 25 rounds to 25.
+  assert.deepEqual(first['Dumbbell Skullcrusher'], [25, '5']);
   assert.deepEqual(first['Pullup (Normal Grip)'], [196, '8 RIR']);
   assert.deepEqual(first['Barbell Upright Row'], [40, '10']);
   assert.equal(APP.recommendedSeedWeek(m), 3); // RP's copy screen recommended week 3
@@ -606,4 +607,22 @@ test('muscleRuns: consecutive same-muscle exercises share a group; custom names 
   // RP filed Deadlift under glutes; Barbell Curl (Narrow Grip) is a catalog biceps exercise
   assert.equal(APP.exerciseInfo('Deadlift').muscle, 'glutes');
   assert.equal(APP.exerciseInfo('barbell curl (narrow grip)').muscle, 'biceps');
+});
+
+test('appIncrement and the rep cap: loaded lifts move up a weight instead of passing REP_CAP reps', () => {
+  assert.equal(APP.appIncrement('dumbbell', 20), 5);
+  assert.equal(APP.appIncrement('dumbbell', 22.5), null);
+  assert.equal(APP.appIncrement('barbell', 45), null);
+  const s = APP.emptyState();
+  const m = APP.newBlankMeso(s, { name: 'Cap', microRirs: '328', dayLabels: ['A'] });
+  ['Dumbbell Lateral Raise', 'Dumbbell Curl (Incline)', 'Barbell Upright Row'].forEach((n) => APP.addExercise(s, m.id, 1, 1, n));
+  [[15, 15], [20, 15], [45, 15]].forEach(([w, r], ex) => {
+    for (let set = 0; set < 3; set++) {
+      const ref = { mesoId: m.id, week: 1, day: 1, ex, set };
+      APP.setWeight(s, ref, w); APP.setReps(s, ref, r); APP.logSet(s, ref);
+    }
+  });
+  const v = APP.dayView(s, m.id, 2, 1);
+  assert.deepEqual(v.exercises.map((e) => [e.sets[0].shownWeight, e.sets[0].placeholder]),
+    [[20, '2 RIR'], [25, '6'], [50, '12']]);
 });

@@ -1,7 +1,7 @@
 // Day structure and the view models the screens render: what a day contains, the model's targets for
 // it, progress through a meso.
 import RP from './model.js';
-import { DEFAULT_SETS, DEFAULT_SEED_OFFSET, dayKey, getMeso, weekCount, isDeloadWeek, rirDigit } from './state.js';
+import { DEFAULT_SETS, DEFAULT_SEED_OFFSET, REP_CAP, DUMBBELL_STEP, dayKey, getMeso, weekCount, isDeloadWeek, rirDigit } from './state.js';
 import { exerciseInfo, modelEquipment, equipmentLabel } from './exercises.js';
 
 /** Exercise list ({name, note}) for a day: touched day, else latest earlier touched week, else plan. */
@@ -48,6 +48,12 @@ export function seedFor(state, meso, day, name) {
   return null;
 }
 
+/** Load increment passed to the model: dumbbells step by DUMBBELL_STEP (when the weight is on that grid);
+ * anything else falls through to the model's default (SPEC §5). */
+export function appIncrement(equipment, w0) {
+  return equipment === 'dumbbell' && w0 % DUMBBELL_STEP === 0 ? DUMBBELL_STEP : null;
+}
+
 function dayBodyweight(state, meso, week, day) {
   const d = meso.days[dayKey(week, day)];
   if (d && d.bodyweight != null) return d.bodyweight;
@@ -62,7 +68,7 @@ export function prescribe(state, meso, week, day, name, setCount) {
   const p = {
     history: slotHistory(meso, day, name), week, microRirs: meso.microRirs, exercise: name,
     equipment: modelEquipment(name), dayIndex: day, daysPerWeek: meso.daysPerWeek,
-    bodyweightNow: dayBodyweight(state, meso, week, day),
+    bodyweightNow: dayBodyweight(state, meso, week, day), increment: appIncrement, repCap: REP_CAP,
   };
   if (week === 1) {
     const seed = seedFor(state, meso, day, name);

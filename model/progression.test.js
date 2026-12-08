@@ -629,3 +629,49 @@ test('loads without module syntax (Apps Script / browser paste): one global, RP'
 test('model/index.js re-exports the API', () => {
   assert.equal(require('./index.js'), M);
 });
+
+// ------------------------------------------------------------------ optional rep cap (not RP behavior)
+
+test('repCap: a loaded lift past the cap moves up an increment; reps follow the 2.5%/rep rule', () => {
+  const db = { equipment: 'dumbbell', increment: 5, repCap: 15 };
+  assert.deepEqual(M.nextSetTarget({ ...db, w0: 25, r0: 15 }), { weight: 30, reps: 8, min: 22, max: 30 });
+  // a big relative jump predicts < 5 reps: blank (the app shows the week's RIR)
+  assert.deepEqual(M.nextSetTarget({ ...db, w0: 15, r0: 15 }), { weight: 20, reps: null, min: 13.25, max: 20 });
+  // barbell and cable too (default increment 5)
+  assert.deepEqual(M.nextSetTarget({ equipment: 'barbell', w0: 45, r0: 15, repCap: 15 }), { weight: 50, reps: 12, min: 39.5, max: 50.5 });
+  assert.equal(M.nextSetTarget({ equipment: 'cable', w0: 50, r0: 20, repCap: 15 }).weight, 60);
+  // at or under the cap: unchanged
+  assert.deepEqual(M.nextSetTarget({ ...db, w0: 25, r0: 14 }), M.nextSetTarget({ equipment: 'dumbbell', increment: 5, w0: 25, r0: 14 }));
+  // no cap: RP behavior
+  assert.deepEqual(M.nextSetTarget({ equipment: 'dumbbell', increment: 5, w0: 25, r0: 15 }), { weight: 25, reps: 16, min: 22, max: 28 });
+});
+
+test('repCap: bodyweight, load-less and blank-rep targets are untouched', () => {
+  assert.equal(M.nextSetTarget({ equipment: 'bodyweight', w0: 196, r0: 15, repCap: 15 }).reps, 16);
+  assert.deepEqual(M.nextSetTarget({ equipment: 'machine', w0: 0, r0: 15, repCap: 15 }), { weight: 0, reps: 16, min: 0, max: 0 });
+  assert.deepEqual(M.nextSetTarget({ equipment: 'dumbbell', w0: 25, r0: 15, extra: true, repCap: 15 }).weight, 25);
+  const t = { weight: 25, reps: null, min: 22, max: 28 };
+  assert.equal(M.capReps(t, 15, 5, 25, 15, 1), t);
+  assert.equal(M.capReps(t, null, 5, 25, 15, 1), t);
+});
+
+test('repCap: seeded week 1 moves up too (increment resolved from equipment)', () => {
+  assert.deepEqual(M.seedSetTarget({ equipment: 'dumbbell', increment: 5, w0: 25, r0: 19, repCap: 15 }), { weight: 30, reps: 9, min: 22, max: 30 });
+  assert.deepEqual(M.seedSetTarget({ equipment: 'dumbbell', w0: 25, r0: 19, repCap: 15 }).weight, 27.5);
+  assert.equal(M.seedSetTarget({ equipment: 'dumbbell', w0: 25, r0: 19 }).reps, 17);
+  assert.equal(M.seedSetTarget({ equipment: 'bodyweight', w0: 196, r0: 19, repCap: 15 }).reps, 17);
+});
+
+test('prescribeWeek: repCap applies to progress and seed weeks, never the deload', () => {
+  const h = [set(1, 1, 25, 15), set(1, 2, 25, 15)];
+  const p = { history: h, microRirs: '328', equipment: 'dumbbell', increment: 5, repCap: '15' };
+  const w2 = M.prescribeWeek({ ...p, week: 2 });
+  assert.deepEqual(w2.sets.map((s) => [s.weight, s.reps]), [[30, 8], [30, 8]]);
+  assert.deepEqual(M.repsAtWeight({ w: 30, w0: w2.sets[0].w0, r0: w2.sets[0].r0, bump: 1, min: w2.sets[0].min, max: w2.sets[0].max }), 8);
+  const dl = [set(1, 1, 25, 20), set(2, 1, 25, 20)];
+  const deload = M.prescribeWeek({ ...p, history: dl, week: 3 });
+  assert.deepEqual(deload.sets, M.prescribeWeek({ ...p, history: dl, week: 3, repCap: undefined }).sets);
+  const seeded = M.prescribeWeek({ microRirs: '328', week: 1, equipment: 'dumbbell', increment: 5, repCap: 15,
+    seed: { history: [set(3, 1, 25, 19)], week: 3 } });
+  assert.deepEqual([seeded.sets[0].weight, seeded.sets[0].reps], [30, 9]);
+});

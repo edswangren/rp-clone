@@ -288,6 +288,29 @@ var RP = (function () {
   }
 
   /**
+   * Optional rep cap (not RP behavior; off unless repCap is given): when a loaded lift's target would exceed
+   * `repCap` reps, raise the weight one increment at a time until the expected reps fit, so light loads move
+   * up instead of reps climbing forever. Reps at the new weight follow expectedReps (blank below 5); the
+   * window's max widens to include the new weight. Bodyweight and load-less (w0 = 0) sources are unchanged.
+   * @param {{weight:number, reps:(number|null), min:(number|null), max:(number|null)}} t  uncapped target
+   * @param {number|null|undefined} repCap
+   * @param {number} inc     load increment
+   * @param {number} w0
+   * @param {number} r0
+   * @param {number} bump    as in expectedReps
+   * @returns {{weight:number, reps:(number|null), min:(number|null), max:(number|null)}}
+   */
+  function capReps(t, repCap, inc, w0, r0, bump) {
+    if (repCap == null || t.reps == null || t.reps <= repCap || w0 === 0) return t;
+    var w = t.weight, r;
+    do {
+      w += inc;
+      r = roundHalfUp(expectedReps(w, w0, r0, bump));
+    } while (r > repCap);
+    return { weight: w, reps: r < MIN_REPS ? null : r, min: t.min, max: Math.max(t.max, w) };
+  }
+
+  /**
    * Next week's target for one set.
    * @param {Object} p
    * @param {number} p.w0              source set weight (bodyweight exercises: bodyweight then)
@@ -300,6 +323,7 @@ var RP = (function () {
    * @param {boolean=} p.bodyweight    bodyweight exercise; default: equipment === 'bodyweight'
    * @param {number=} p.bodyweightNow  today's bodyweight (bodyweight exercises; defaults to w0)
    * @param {boolean=} p.extra         target set without a matching source set -> reps blank
+   * @param {number=} p.repCap        optional rep cap for loaded lifts (capReps); default none
    * @returns {{weight:number, reps:(number|null), min:(number|null), max:(number|null)}}
    */
   function nextSetTarget(p) {
@@ -324,7 +348,8 @@ var RP = (function () {
       reps = roundHalfUp(expectedReps(weight, w0, r0, bump));
       if (reps < MIN_REPS) reps = null;
     }
-    return { weight: weight, reps: reps, min: range.min, max: range.max };
+    var t = { weight: weight, reps: reps, min: range.min, max: range.max };
+    return c.bw ? t : capReps(t, p.repCap, inc, w0, r0, bump);
   }
 
   /**
@@ -425,6 +450,8 @@ var RP = (function () {
    * @param {boolean=} p.bodyweight   default: equipment === 'bodyweight'
    * @param {number=} p.bodyweightNow
    * @param {boolean=} p.extra
+   * @param {(number|function(string, number): number)=} p.increment  used only by repCap
+   * @param {number=} p.repCap        optional rep cap for loaded lifts (capReps); default none
    * @returns {{weight:number, reps:(number|null), min:(number|null), max:(number|null)}}
    */
   function seedSetTarget(p) {
@@ -434,7 +461,9 @@ var RP = (function () {
     var reps = p.extra ? null : roundHalfUp(expectedReps(weight, p.w0, p.r0, -off));
     if (reps != null && reps < MIN_REPS) reps = null;
     var range = c.bw ? { min: weight, max: weight } : weightRange(p.w0, p.r0 - off);
-    return { weight: weight, reps: reps, min: range.min, max: range.max };
+    var t = { weight: weight, reps: reps, min: range.min, max: range.max };
+    if (c.bw || p.repCap == null) return t;
+    return capReps(t, p.repCap, resolveIncrement(p.increment, c.equip, p.w0), p.w0, p.r0, -off);
   }
 
   /**
@@ -476,6 +505,8 @@ var RP = (function () {
    * @param {string=} p.equipment           overrides equipmentFromName(exercise)
    * @param {(number|function(string, number): number)=} p.increment  overrides defaultIncrement(equipment, w0)
    * @param {number=} p.stepPct             overrides the per-exercise step
+   * @param {number=} p.repCap              optional rep cap for loaded lifts in progress/repeat/seed weeks
+   *        (capReps; not RP behavior). Default none. Never applied in a deload.
    * @param {Object<string,number>=} p.stepOverrides  per-exercise step table; default STEP_PCT_OVERRIDES
    * @param {number=} p.bodyweightNow       today's bodyweight (bodyweight exercises)
    * @param {number=} p.setCount            sets to prescribe. Defaults (approximations, see SPEC §8):
@@ -507,7 +538,7 @@ var RP = (function () {
     var setCount = toNum(p.setCount);
     var history = normalizeHistory(p.history);
     var out = { week: week, rir: info.rir, isDeload: info.isDeload, mode: 'none', sourceWeek: null, skipped: false, sets: [] };
-    var base = { equipment: equip, bodyweight: bw, bodyweightNow: bwNow, increment: p.increment };
+    var base = { equipment: equip, bodyweight: bw, bodyweightNow: bwNow, increment: p.increment, repCap: toNum(p.repCap) };
     var push = function (i, t, src, bump, extra) {
       out.sets.push({ set: i + 1, weight: t.weight, reps: t.reps, min: t.min, max: t.max, extra: extra,
         w0: src ? src.weight : null, r0: src ? src.reps : null, bump: src ? bump : null });
@@ -582,7 +613,7 @@ var RP = (function () {
     equipmentFromName: equipmentFromName, defaultIncrement: defaultIncrement, resolveIncrement: resolveIncrement,
     stepPctFor: stepPctFor,
     isCompletedSet: isCompletedSet, orderSourceSets: orderSourceSets, findSource: findSource,
-    weightRange: weightRange, expectedReps: expectedReps, nextSetTarget: nextSetTarget, repsAtWeight: repsAtWeight,
+    weightRange: weightRange, expectedReps: expectedReps, capReps: capReps, nextSetTarget: nextSetTarget, repsAtWeight: repsAtWeight,
     deloadHalf: deloadHalf, deloadSetTarget: deloadSetTarget, deloadSetCount: deloadSetCount,
     seedSetTarget: seedSetTarget, overloadLabel: overloadLabel, prescribeWeek: prescribeWeek
   };

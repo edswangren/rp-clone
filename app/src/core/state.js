@@ -25,6 +25,8 @@
 export const SCHEMA = 1;
 export const DEFAULT_SETS = 3;       // week 1 and exercises without history (SPEC §13 decision 3)
 export const DEFAULT_SEED_OFFSET = 2;
+export const REP_CAP = 15;           // loaded lifts move up a weight instead of passing this (model SPEC §4)
+export const DUMBBELL_STEP = 5;      // dumbbells come in 5 lb steps (model default: 2.5 up to 25 lb)
 
 export function dayKey(week, day) { return week + '|' + day; }
 
