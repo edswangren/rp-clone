@@ -1,9 +1,14 @@
 // UI for the rp-clone PWA. All logic lives in core.js (global APP); this file renders views, wires
-// events and persists state to localStorage.
+// events and persists state (localStorage in a browser, files via the native bridge in the iOS shell).
 'use strict';
 (function () {
   var KEY = 'rpclone.state.v1';
   var META = 'rpclone.meta.v1';
+  // Inside the iOS shell (ios/), storage and export go through the native bridge; in a browser, localStorage.
+  var NATIVE = window.LiftNative || null;
+  var store = NATIVE
+    ? { get: function (k) { return NATIVE.get(k); }, set: function (k, v) { NATIVE.set(k, v); } }
+    : { get: function (k) { return localStorage.getItem(k); }, set: function (k, v) { localStorage.setItem(k, v); } };
   var state = load();
   var undoStack = [];
   var view = document.getElementById('view');
@@ -15,7 +20,7 @@
 
   function load() {
     try {
-      var raw = localStorage.getItem(KEY);
+      var raw = store.get(KEY);
       return raw ? APP.loadState(JSON.parse(raw)) : APP.emptyState();
     } catch (e) {
       console.error(e);
@@ -24,12 +29,12 @@
   }
 
   function meta() {
-    try { return JSON.parse(localStorage.getItem(META)) || {}; } catch (e) { return {}; }
+    try { return JSON.parse(store.get(META)) || {}; } catch (e) { return {}; }
   }
 
-  function setMeta(k, v) { var m = meta(); m[k] = v; localStorage.setItem(META, JSON.stringify(m)); }
+  function setMeta(k, v) { var m = meta(); m[k] = v; store.set(META, JSON.stringify(m)); }
 
-  function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+  function save() { store.set(KEY, JSON.stringify(state)); }
 
   /** Run a state change with undo, save and re-render. fn returns an error string to abort. */
   function act(fn, opts) {
@@ -363,7 +368,8 @@
     var md = meta();
     var h = '<div class="head"><div class="grow"><h1>Settings</h1></div></div>';
     h += '<h2>Backup</h2><div class="list"><div class="item"><div class="grow">Export backup<div class="sub">' +
-      (md.lastExport ? 'Last export ' + esc(md.lastExport) : 'Never exported') + '. Data lives only on this device.</div></div>' +
+      (md.lastExport ? 'Last export ' + esc(md.lastExport) : 'Never exported') + '. ' +
+      (NATIVE ? 'Saved continuously to ' + esc(NATIVE.where) + '.' : 'Data lives only on this device.') + '</div></div>' +
       '<button class="btn" data-act="export">Export</button></div>' +
       '<div class="item"><div class="grow">Import backup<div class="sub">Replaces everything on this device.</div></div>' +
       '<label class="btn">Import<input type="file" accept=".json,application/json" data-act="import" hidden></label></div></div>';
@@ -537,6 +543,7 @@
     var name = 'rp-clone-backup-' + APP.today() + '.json';
     var file = typeof File !== 'undefined' ? new File([json], name, { type: 'application/json' }) : null;
     var mark = function () { setMeta('lastExport', APP.today()); render(); };
+    if (NATIVE) { NATIVE.exportFile(name, json); mark(); return; }
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({ files: [file], title: name }).then(mark).catch(function () {});
       return;

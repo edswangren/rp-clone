@@ -6,6 +6,7 @@
 
 - **Model done.** `model/progression.js` + `model/SPEC.md`, fully tested (`npm run test:coverage` enforces 100%); `model/rp-export.js` adapts the RP export to model input. Replay against RP's stored targets on the copy and Meso 3 matches exactly for weeks 2+ and deload; new-meso seeding is 39/41 on weight (incline bench: 150 vs RP's 145). The 8-week meso is 99%+.
 - **Data.** The final RP export (2026-12-06 ~17:50; RP since cancelled) is in `data/raw/export/`, flattened to `data/raw/sets.csv`. Later sets are in `data/raw/manual-log.csv`. Local only.
+- **iPhone app** (`ios/`, 2026-12-08): the user wants apps installed over the cable, not manual phone steps. A native WKWebView shell runs the same web app with data in Documents/lift-data.json; `npm run phone` builds and installs it (phone must be unlocked). Free Personal Team signing: the install expires every 7 days; rerun `npm run phone` (data is kept).
 - **App built** (`app/`): phone-first PWA, live at https://edswangren.github.io/rp-clone/ (GitHub Pages, deployed by `.github/workflows/pages.yml` on push to main). Data lives in the phone's browser storage; backup = Settings → Export (JSON). History is loaded once from `data/raw/app-import.json` (`npm run backup` builds it from the export + manual log). Observed RP app behavior and the MVP requirement list: `research/reports/05-rp-app-behavior.md`.
 
 ## Program of record

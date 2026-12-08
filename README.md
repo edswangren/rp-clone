@@ -82,12 +82,15 @@ npm run backup     # data/raw export + manual log -> data/raw/app-import.json, t
 
 Pushing to `main` runs the tests and deploys `_site/` (app + `model/progression.js`) to GitHub Pages.
 
+**iPhone app.** `ios/` is a minimal native shell (one Swift file) around the same web app: a WKWebView over the bundled site, with state saved to `lift-data.json` in the app's Documents (Files › On My iPhone › Lift) and Export via the share sheet. `npm run phone` builds it, bundles `data/raw/app-import.json` as the first-launch seed (local only, gitignored), and installs it on the connected iPhone (unlocked). Reinstalling keeps the data on the phone. Signed with a free Personal Team, the install expires after 7 days; rerun `npm run phone` to renew. `tools/ios-install.sh --simulator <udid>` does the same on a simulator.
+
 ## Layout
 
 ```
 model/                 progression model: progression.js, SPEC.md, tests
 app/                   the PWA (core.js logic + tests, app.js UI, sw.js, manifest, icons)
-tools/*.js             build-site, serve, make-backup (Node, no deps)
+ios/                   iOS shell for the web app (Lift.xcodeproj, LiftApp.swift)
+tools/*.js, *.sh       build-site, serve, make-backup, ios-install
 tools/flatten.py       RP export JSON → per-set CSV
 tools/analysis/        scripts used to infer the rules (read data/raw/sets.csv or the export JSON)
 research/reports/      04 = progression-model evidence; 05 = RP app behavior + app requirements; 01–03 = early research

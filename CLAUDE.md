@@ -5,6 +5,7 @@ Free reimplementation of RP Hypertrophy's weekly weight/rep prescription. Start 
 ## Commands
 
 - `npm test`: all tests, model + app (Node ≥ 22.8, no deps). Must pass before any commit.
+- `npm run phone`: build the iOS shell and install it on the connected, unlocked iPhone.
 - `npm start`: build and serve the app locally; `npm run backup`: build `data/raw/app-import.json` for the app's Import.
 - `npm run test:coverage`: fails below 100% line/branch/function coverage of `model/`.
 - `npm run flatten`: `data/raw/export/rp-training-data.json` → `data/raw/sets.csv`.

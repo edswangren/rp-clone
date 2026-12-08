@@ -1,5 +1,6 @@
 # Writes the app's PNG icons (stdlib only): a light barbell on a dark rounded square.
-# Usage: python3 -I tools/make-icons.py app
+# Usage: python3 -I tools/make-icons.py app            (web: 180, 192, 512)
+#        python3 -I tools/make-icons.py <dir> 1024       (iOS app icon)
 import struct, sys, zlib
 
 def png(size):
@@ -24,6 +25,7 @@ def png(size):
             + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
 
 out = sys.argv[1] if len(sys.argv) > 1 else 'app'
-for n in (180, 192, 512):
+sizes = [int(a) for a in sys.argv[2:]] or [180, 192, 512]
+for n in sizes:
     with open(f'{out}/icon-{n}.png', 'wb') as f:
         f.write(png(n))

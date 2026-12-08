@@ -12,3 +12,8 @@ data/raw/
 
 # built site
 _site/
+
+# iOS build output and bundled web copy (with personal seed data)
+build/
+ios/Lift/Web/
+ios/**/xcuserdata/
