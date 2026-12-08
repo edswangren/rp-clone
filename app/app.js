@@ -76,6 +76,34 @@
 
   function fmt(n) { return n == null ? '' : String(Math.round(n * 100) / 100); }
 
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  /** 'YYYY-MM-DD' -> 'Dec 5, 2026' */
+  function longDate(s) {
+    var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+    return p ? MONTHS[+p[2] - 1] + ' ' + +p[3] + ', ' + p[1] : '';
+  }
+
+  // Line icons (24x24, stroke = currentColor).
+  function svg(body, extra) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"' +
+      (extra || '') + ' aria-hidden="true">' + body + '</svg>';
+  }
+  var DOTS = '<circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>' +
+    '<circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/>';
+  var ICON = {
+    kebab: svg(DOTS),
+    history: svg('<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4.5h4.5"/><path d="M12 7.5V12l3 2"/>'),
+    calendar: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8.5 13h2M13.5 13h2M8.5 16.5h2" stroke-width="1.8"/>'),
+    check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', ' stroke-width="3"'),
+    close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+    plus: svg('<path d="M12 5v14M5 12h14"/>'),
+    back: svg('<path d="M15 5l-7 7 7 7"/>'),
+    up: svg('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>', ' stroke-width="1.6"'),
+    flat: svg('<path d="M3 12h16"/><path d="M15 8l4 4-4 4"/>', ' stroke-width="1.6"'),
+    down: svg('<path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/>', ' stroke-width="1.6"'),
+  };
+  var TREND_ICON = { increase: ICON.up, maintain: ICON.flat, decrease: ICON.down };
+
   function toast(msg, withUndo) {
     toastEl.innerHTML = '<span>' + esc(msg) + '</span>' + (withUndo ? '<button data-act="undo">Undo</button>' : '');
     toastEl.hidden = false;
@@ -108,7 +136,7 @@
     sheetEl.innerHTML = '<div class="sheet">' + (title ? '<h3>' + esc(title) + '</h3>' : '') +
       items.map(function (it, i) {
         return '<button class="opt' + (it.danger ? ' danger' : '') + '" data-i="' + i + '"' + (it.disabled ? ' disabled' : '') + '>' + esc(it.label) + '</button>';
-      }).join('') + '<button class="opt" data-i="cancel" style="color:var(--dim)">Cancel</button></div>';
+      }).join('') + '<button class="opt cancel" data-i="cancel">Cancel</button></div>';
     sheetEl.hidden = false;
     sheetEl.querySelector('.sheet').onclick = function (e) {
       var b = e.target.closest('.opt');
@@ -142,7 +170,7 @@
   /** Exercise picker: search the library, or add a new name. */
   function pickExercise(title, fn) {
     sheetEl.innerHTML = '<div class="sheet"><h3>' + esc(title) + '</h3><input id="pickIn" placeholder="Search or type a new exercise" autocomplete="off">' +
-      '<div class="picklist list" id="pickList"></div><div class="actions"><button class="btn" data-a="cancel">Cancel</button></div></div>';
+      '<div class="picklist" id="pickList"></div><div class="actions"><button class="btn" data-a="cancel">Cancel</button></div></div>';
     sheetEl.hidden = false;
     var input = document.getElementById('pickIn');
     var list = document.getElementById('pickList');
@@ -150,9 +178,9 @@
       var q = input.value.trim().toLowerCase();
       var names = state.library.filter(function (n) { return !q || n.toLowerCase().indexOf(q) >= 0; });
       var exact = state.library.some(function (n) { return n.toLowerCase() === q; });
-      list.innerHTML = (q && !exact ? '<button class="opt item" data-name="' + esc(input.value.trim()) + '">+ Add “' + esc(input.value.trim()) + '”</button>' : '') +
-        names.map(function (n) { return '<button class="opt item" data-name="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') ||
-        '<div class="item muted">No exercises yet. Type a name.</div>';
+      list.innerHTML = (q && !exact ? '<button class="opt" data-name="' + esc(input.value.trim()) + '">+ Add “' + esc(input.value.trim()) + '”</button>' : '') +
+        names.map(function (n) { return '<button class="opt" data-name="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') ||
+        '<div class="opt muted">No exercises yet. Type a name.</div>';
     };
     input.oninput = draw;
     draw();
@@ -161,6 +189,40 @@
       var b = e.target.closest('[data-name]');
       if (b) { closeSheet(); fn(b.dataset.name); return; }
       if (e.target.closest('[data-a="cancel"]')) closeSheet();
+    };
+  }
+
+  /** Exercise history: every logged day, newest first, grouped by meso; one row per weight within a day. */
+  function showHistory(name) {
+    var rows = APP.exerciseHistory(state, name);
+    var h = '<div class="sheet tall"><div class="sheethead"><div class="grow"><h1>Exercise history</h1><div class="sub">' + esc(name) + '</div></div>' +
+      '<button class="icon" data-a="close" aria-label="Close">' + ICON.close + '</button></div>';
+    if (!rows.length) h += '<div class="empty">No logged sets yet.</div>';
+    var last = null;
+    rows.forEach(function (r) {
+      if (r.mesoId !== last) {
+        if (last) h += '</div>';
+        var m = APP.getMeso(state, r.mesoId);
+        h += '<div class="hgroup"><h2>' + esc(r.mesoName) + ' - ' + APP.weekCount(m) + ' weeks</h2>';
+        last = r.mesoId;
+      }
+      var groups = [];
+      r.sets.forEach(function (s) {
+        var g = groups[groups.length - 1];
+        if (g && g.w === s.weight) g.reps.push(s.reps); else groups.push({ w: s.weight, reps: [s.reps] });
+      });
+      groups.forEach(function (g) {
+        h += '<a class="hrow' + (r.deload ? ' deload' : '') + '" href="#/d/' + encodeURIComponent(r.mesoId) + '/' + r.week + '/' + r.day + '">' +
+          '<div class="sets">' + fmt(g.w) + ' <small>lb</small> × ' + g.reps.join(', ') + (r.deload ? '<span class="tag">DELOAD</span>' : '') + '</div>' +
+          '<div class="when">Week <b>' + r.week + '</b> - Day <b>' + r.day + '</b>' + (r.date ? '<div class="date">' + longDate(r.date) + '</div>' : '') + '</div></a>';
+      });
+    });
+    if (last) h += '</div>';
+    sheetEl.innerHTML = h + '</div>';
+    sheetEl.hidden = false;
+    sheetEl.querySelector('.sheet').onclick = function (e) {
+      if (e.target.closest('[data-a="close"]')) closeSheet();
+      else if (e.target.closest('.hrow')) closeSheet(); // the link navigates to that day
     };
   }
 
@@ -192,13 +254,12 @@
       var scroll = window.scrollY;
       var r = route();
       document.querySelectorAll('#tabs a').forEach(function (a) {
-        a.classList.toggle('on', a.dataset.tab === (r.name === 'd' ? 'today' : r.name === 'h' || r.name === 'new' ? 'plan' : r.name));
+        a.classList.toggle('on', a.dataset.tab === (r.name === 'd' ? 'today' : r.name === 'new' ? 'plan' : r.name));
       });
       var html;
       if (r.name === 'today' || r.name === '') html = renderToday();
       else if (r.name === 'd') html = renderDay(r.args[0], +r.args[1], +r.args[2]);
-      else if (r.name === 'plan') html = renderPlan(r.args[0]);
-      else if (r.name === 'h') html = renderHistory(r.args[0]);
+      else if (r.name === 'plan') html = renderPlan();
       else if (r.name === 'new') html = renderNew(r.args[0]);
       else if (r.name === 'settings') html = renderSettings();
       else html = renderToday();
@@ -225,108 +286,98 @@
     return renderDay(m.id, cur.week, cur.day);
   }
 
-  var TREND = { increase: '↑', maintain: '→', decrease: '↓' };
+  var calOpen = false; // the week/day dropdown on the day screen (UI state only)
+
+  function topBar(inner) { return '<div class="top"><div class="bar">' + inner + '</div></div>'; }
 
   function renderDay(mesoId, week, day) {
     var m = APP.getMeso(state, mesoId);
     if (!m || !(week >= 1 && week <= APP.weekCount(m) && day >= 1 && day <= m.daysPerWeek)) return '<div class="empty">Day not found.</div>';
     var v = APP.dayView(state, mesoId, week, day);
-    var prev = day > 1 ? [week, day - 1] : week > 1 ? [week - 1, m.daysPerWeek] : null;
-    var next = day < m.daysPerWeek ? [week, day + 1] : week < v.weeks ? [week + 1, 1] : null;
-    var link = function (p) { return p ? '#/d/' + encodeURIComponent(mesoId) + '/' + p[0] + '/' + p[1] : ''; };
     var nextSet = null;
     v.exercises.forEach(function (e) { e.sets.forEach(function (s) { if (!nextSet && s.status === 'ready') nextSet = e.index + ':' + s.index; }); });
-    var h = '<div class="head" data-meso="' + esc(mesoId) + '" data-week="' + week + '" data-day="' + day + '">' +
-      '<a class="iconbtn" ' + (prev ? 'href="' + link(prev) + '"' : 'disabled') + ' aria-label="Previous day">‹</a>' +
-      '<div class="grow"><h1>Week ' + week + ' · Day ' + day + '</h1><div class="sub">' + esc(v.label) + ' · ' + esc(v.mesoName) + ' · ' +
-      (v.isDeload ? '<span class="chip deload">Deload</span>' : '<span class="chip">RIR ' + v.rir + '</span>') +
-      (v.finished ? ' <span class="chip ok">Done' + (v.date ? ' ' + esc(v.date) : '') + '</span>' : '') + '</div></div>' +
-      '<a class="iconbtn" ' + (next ? 'href="' + link(next) + '"' : 'disabled') + ' aria-label="Next day">›</a>' +
-      '<button class="iconbtn" data-act="daymenu" aria-label="Day menu">⋯</button></div>';
+    var pct = v.counts.total ? Math.round(100 * v.counts.done / v.counts.total) : 0;
+    var h = '<div class="top" data-meso="' + esc(mesoId) + '" data-week="' + week + '" data-day="' + day + '"><div class="bar">' +
+      '<div class="grow"><h1>Week ' + week + ' <span class="dimpart">Day ' + day + '</span></h1><div class="sub">' + esc(v.label) + ' • ' + esc(v.mesoName) +
+      ' • ' + (v.isDeload ? 'Deload' : v.rir + ' RIR') + '</div></div>' +
+      (v.finished ? '<span class="donemark" title="' + esc(v.date ? 'Done ' + longDate(v.date) : 'Done') + '">' + ICON.check + '</span>' : '') +
+      '<button class="icon' + (calOpen ? ' on' : '') + '" data-act="cal" aria-label="Weeks and days">' + ICON.calendar + '</button>' +
+      '<button class="icon" data-act="daymenu" aria-label="Workout menu">' + ICON.kebab + '</button></div>' +
+      '<div class="progress"><div style="width:' + pct + '%"></div></div></div>';
+    if (calOpen) h += renderCal(m, week, day);
     if (v.isDeload && !v.accumulationDone) h += '<div class="banner">Some accumulation days are not finished yet. Finish or skip them before the deload.</div>';
-    h += '<div class="bwline">Bodyweight: <button data-act="bodyweight">' + (v.bodyweight != null ? fmt(v.bodyweight) + ' lb' : 'set') + '</button>' +
-      ' · ' + v.counts.done + '/' + v.counts.total + ' sets done</div>';
     v.exercises.forEach(function (e) {
-      h += '<section class="ex" data-ex="' + e.index + '"><div class="exhead"><button class="exname" data-act="history">' + esc(e.name) +
-        '<span class="eq">' + esc(e.bodyweight ? 'Bodyweight' : equipLabel(e.name)) + (e.mode === 'none' && e.sets.length ? ' · no target yet: pick a weight' : '') + '</span></button>' +
-        '<button class="iconbtn" data-act="exmenu" aria-label="Exercise menu">⋮</button></div>';
+      h += '<section class="ex" data-ex="' + e.index + '"><div class="exhead"><button class="exname" data-act="history">' + esc(e.name).replace(/-/g, '\u2011') + '</button>' +
+        '<button class="icon" data-act="history" aria-label="History">' + ICON.history + '</button>' +
+        '<button class="icon" data-act="exmenu" aria-label="Exercise menu">' + ICON.kebab + '</button></div>';
+      h += '<div class="exsub">' + (e.bodyweight
+        ? 'Bodyweight @ <button data-act="bodyweight">' + (v.bodyweight != null ? fmt(v.bodyweight) + ' lb' : 'set') + '</button>'
+        : esc(equipLabel(e.name))) + (e.mode === 'none' && e.sets.length ? ' • no target yet: pick a weight' : '') + '</div>';
       if (e.note) h += '<div class="note">' + esc(e.note) + '</div>';
       if (!e.sets.length) {
-        h += '<div class="nosets">No sets. <button data-act="addset" style="text-decoration:underline">Add a set</button></div></section>';
+        h += '<div class="nosets">No sets. <button data-act="addset">Add a set</button></div></section>';
         return;
       }
-      h += '<div class="rows"><span></span><span class="colhead">WEIGHT</span><span class="colhead">REPS</span><span></span><span class="colhead">LOG</span>';
+      h += '<div class="colheads"><span></span><span>WEIGHT</span><span>REPS</span><span></span><span>LOG</span></div>';
       e.sets.forEach(function (s) {
         var key = e.index + ':' + s.index;
         var skipped = s.status === 'skipped';
         var wVal = s.status === 'ready' ? (s.weight != null ? s.weight : s.target.weight) : s.weight;
-        var rVal = s.status === 'ready' ? s.reps : s.reps;
         var range = s.status === 'ready' && s.target.min != null && s.target.max != null && s.target.min !== s.target.max ? fmt(s.target.min) + '–' + fmt(s.target.max) : '';
-        h += '<button class="setmenu' + (skipped ? ' row-skipped' : '') + '" data-act="setmenu" data-set="' + s.index + '" aria-label="Set menu">⋮</button>' +
-          '<div class="wcell' + (skipped ? ' row-skipped' : '') + '"><input class="field" data-key="w' + key + '" data-field="weight" data-set="' + s.index + '" inputmode="decimal" autocomplete="off" value="' + esc(fmt(wVal)) + '" placeholder="lb"' + (skipped ? ' disabled' : '') + '>' +
-          (range ? '<span class="range">' + range + '</span>' : '') + '</div>' +
-          '<div class="' + (skipped ? 'row-skipped' : '') + '"><input class="field" data-key="r' + key + '" data-field="reps" data-set="' + s.index + '" inputmode="numeric" autocomplete="off" value="' + esc(fmt(rVal)) + '" placeholder="' + esc(skipped ? 'skipped' : s.placeholder) + '"' + (skipped ? ' disabled' : '') + '></div>' +
-          '<span class="trend ' + (s.trend || '') + '">' + (s.trend ? TREND[s.trend] : '') + '</span>' +
-          '<button class="log ' + s.status + (key === nextSet ? ' next' : '') + '" data-act="log" data-set="' + s.index + '" aria-label="Log set">' +
-          (s.status === 'complete' ? '✓' : skipped ? 'skip' : '') + '</button>';
+        h += '<div class="row' + (skipped ? ' skipped' : s.status === 'complete' ? ' logged' : '') + '">' +
+          '<button class="setmenu" data-act="setmenu" data-set="' + s.index + '" aria-label="Set menu">' + ICON.kebab + '</button>' +
+          '<div class="cell"><input class="field" data-key="w' + key + '" data-field="weight" data-set="' + s.index + '" inputmode="decimal" autocomplete="off" value="' +
+          esc(fmt(wVal)) + '" placeholder="lb"' + (skipped ? ' disabled' : '') + '>' + (range ? '<span class="range">' + range + '</span>' : '') + '</div>' +
+          '<div class="cell"><input class="field" data-key="r' + key + '" data-field="reps" data-set="' + s.index + '" inputmode="numeric" autocomplete="off" value="' +
+          esc(fmt(s.reps)) + '" placeholder="' + esc(skipped ? 'skipped' : s.placeholder) + '"' + (skipped ? ' disabled' : '') + '></div>' +
+          '<span class="trend">' + (s.trend ? TREND_ICON[s.trend] : '') + '</span>' +
+          '<button class="log ' + s.status + (key === nextSet ? ' next' : '') + '" data-act="log" data-set="' + s.index + '" aria-label="Log set"><span class="box">' +
+          (s.status === 'complete' ? ICON.check : '') + '</span></button></div>';
       });
-      h += '</div></section>';
+      h += '</section>';
     });
     h += '<button class="addex" data-act="addex">+ Add exercise</button>';
     return h;
   }
 
+  /** Weeks x days dropdown: done / started / current (next to do) / here (this screen). */
+  function renderCal(m, week, day) {
+    var g = APP.gridView(m);
+    var cols = 'style="grid-template-columns:repeat(' + g.weeks.length + ',1fr)"';
+    var h = '<div class="cal"><h2>Weeks</h2><div class="cols" ' + cols + '>' + g.weeks.map(function (w) {
+      return '<div class="wk">' + (w.isDeload ? 'DL' : w.week) + '<small>' + (w.isDeload ? 'deload' : w.rir + ' RIR') + '</small></div>';
+    }).join('') + '</div><div class="cols days" ' + cols + '>';
+    for (var d = 0; d < m.daysPerWeek; d++) {
+      g.weeks.forEach(function (w) {
+        var c = w.days[d];
+        var cls = c.status.split(' ').concat(w.week === week && c.day === day ? ['here'] : []).join(' ');
+        h += '<a class="' + cls + '" style="grid-row:' + (d + 1) + '" href="#/d/' + encodeURIComponent(m.id) + '/' + w.week + '/' + c.day + '">' +
+          esc((m.dayLabels[d] || 'D' + (d + 1)).slice(0, 3)) + '</a>';
+      });
+    }
+    return h + '</div></div>';
+  }
+
+  // Label only: the model files pulldowns under 'machine' for load increments; they are cable exercises.
   function equipLabel(name) {
-    var e = RP.equipmentFromName(name);
+    var e = /pulldown/i.test(name) ? 'cable' : RP.equipmentFromName(name);
     return e.charAt(0).toUpperCase() + e.slice(1);
   }
 
-  function renderPlan(mesoId) {
-    var m = mesoId ? APP.getMeso(state, mesoId) : currentMeso();
-    if (!m) return renderToday();
-    var g = APP.gridView(m);
-    var h = '<div class="head"><div class="grow"><h1>' + esc(m.name) + '</h1><div class="sub">' + APP.weekCount(m) + ' weeks · ' + m.daysPerWeek +
-      ' days/week · RIR ' + esc(m.microRirs) + (m.id === state.currentMesoId ? ' · <span class="chip">current</span>' : '') + '</div></div></div>';
-    h += '<table class="grid"><tr><th></th>' + g.weeks.map(function (w) {
-      return '<th><b>' + (w.isDeload ? 'DL' : w.week) + '</b>' + (w.isDeload ? 'deload' : w.rir + ' RIR') + '</th>';
-    }).join('') + '</tr>';
-    for (var d = 0; d < m.daysPerWeek; d++) {
-      h += '<tr><th>' + esc((m.dayLabels[d] || 'Day ' + (d + 1)).slice(0, 3)) + '</th>' + g.weeks.map(function (w) {
-        var c = w.days[d];
-        return '<td class="' + c.status + '"><a href="#/d/' + encodeURIComponent(m.id) + '/' + w.week + '/' + c.day + '">' +
-          (c.status.indexOf('done') >= 0 ? '✓' : c.status.indexOf('started') >= 0 ? '½' : c.status === 'current' ? '•' : '') + '</a></td>';
-      }).join('') + '</tr>';
-    }
-    h += '</table>';
-    h += '<a class="btn block" href="#/new/' + encodeURIComponent(m.id) + '">New meso from ' + esc(m.name) + '</a>';
-    h += '<h2>Mesocycles</h2><div class="list">' + state.mesos.slice().reverse().map(function (x) {
+  function renderPlan() {
+    var h = topBar('<div class="grow"><h1 style="text-transform:none;font-size:26px">Mesocycles</h1></div>' +
+      '<button class="icon" data-act="newmenu" aria-label="New meso">' + ICON.plus + '</button>');
+    if (!state.mesos.length) return h + '<div class="empty">No mesocycles yet.<br><br><a class="btn primary" href="#/new/">New meso</a></div>';
+    h += '<div class="list" style="margin-top:8px">' + state.mesos.slice().reverse().map(function (x) {
       var cur = APP.currentDay(x);
-      return '<div class="item"><a class="grow" href="#/plan/' + encodeURIComponent(x.id) + '" style="text-decoration:none"><div>' + esc(x.name) +
-        (x.id === state.currentMesoId ? ' <span class="chip">current</span>' : '') + '</div><div class="sub">' + APP.weekCount(x) + ' weeks · ' + x.daysPerWeek + ' days · ' +
-        (x.endedAt ? 'ended ' + esc(x.endedAt) : cur ? 'next: week ' + cur.week + ' day ' + cur.day : 'complete') + '</div></a>' +
-        '<button class="iconbtn" data-act="mesomenu" data-meso="' + esc(x.id) + '">⋮</button></div>';
-    }).join('') + '</div><a class="btn block" href="#/new/">New blank meso</a>';
+      var to = cur || { week: APP.weekCount(x), day: x.daysPerWeek };
+      var status = x.id === state.currentMesoId ? '<span class="badge">Current</span>'
+        : (x.endedAt || !cur) ? '<span class="donemark" title="' + esc(x.endedAt ? 'Ended ' + longDate(x.endedAt) : 'Complete') + '">' + ICON.check + '</span>' : '';
+      return '<div class="item"><a class="grow" href="#/d/' + encodeURIComponent(x.id) + '/' + to.week + '/' + to.day + '"><div class="title">' + esc(x.name) + '</div>' +
+        '<div class="sub caps"><b>' + APP.weekCount(x) + '</b> weeks - <b>' + x.daysPerWeek + '</b> days/week</div></a>' + status +
+        '<button class="icon" data-act="mesomenu" data-meso="' + esc(x.id) + '" aria-label="Meso menu">' + ICON.kebab + '</button></div>';
+    }).join('') + '</div>';
     return h;
-  }
-
-  function renderHistory(name) {
-    var rows = APP.exerciseHistory(state, name);
-    var h = '<div class="head"><button class="iconbtn" data-act="back">‹</button><div class="grow"><h1>' + esc(name) + '</h1><div class="sub">History</div></div></div>';
-    if (!rows.length) return h + '<div class="empty">No logged sets yet.</div>';
-    var last = null;
-    h += '<div class="hist">';
-    rows.forEach(function (r) {
-      if (r.mesoId !== last) { if (last) h += '</div>'; h += '<h2>' + esc(r.mesoName) + '</h2><div class="list">'; last = r.mesoId; }
-      var byWeight = [];
-      r.sets.forEach(function (s) {
-        var g = byWeight[byWeight.length - 1];
-        if (g && g.w === s.weight) g.reps.push(s.reps); else byWeight.push({ w: s.weight, reps: [s.reps] });
-      });
-      h += '<a class="item" style="text-decoration:none" href="#/d/' + encodeURIComponent(r.mesoId) + '/' + r.week + '/' + r.day + '"><div class="grow"><div class="sets">' +
-        byWeight.map(function (g) { return fmt(g.w) + ' lb × ' + g.reps.join(', '); }).join(' · ') + '</div><div class="sub">Week ' + r.week + ' · ' + esc(r.label) +
-        (r.deload ? ' · deload' : '') + (r.date ? ' · ' + esc(r.date) : '') + '</div></div></a>';
-    });
-    return h + '</div></div>';
   }
 
   var newForm = null; // { source, seedWeek, name, microRirs, days }
@@ -339,8 +390,8 @@
         : { source: null, name: 'Meso ' + (state.mesos.length + 1), microRirs: '32108', days: 'Monday, Tuesday, Thursday, Friday' };
     }
     var f = newForm;
-    var h = '<div class="head"><button class="iconbtn" data-act="back">‹</button><div class="grow"><h1>New meso</h1><div class="sub">' +
-      (src ? 'From ' + esc(src.name) : 'Blank') + '</div></div></div><div class="form">';
+    var h = topBar('<button class="icon back" data-act="back" aria-label="Back">' + ICON.back + '</button><div class="grow"><h1>New meso</h1><div class="sub">' +
+      (src ? 'From ' + esc(src.name) : 'Blank') + '</div></div>') + '<div class="form">';
     h += '<label>Name</label><input data-nf="name" value="' + esc(f.name) + '">';
     h += '<label>RIR per week (8 = deload)</label><input data-nf="microRirs" inputmode="numeric" value="' + esc(f.microRirs) + '">';
     if (src) {
@@ -353,8 +404,8 @@
       h += '</div><div class="muted" style="margin:6px 2px">★ last finished hard week. Exercises not done that week fall back to the latest week they were. Week 1 gets ' + APP.DEFAULT_SETS + ' sets each.</div>';
       h += '<h2>Exercises</h2>';
       for (var d = 1; d <= src.daysPerWeek; d++) {
-        h += '<div class="list"><div class="item"><div class="grow"><b>' + esc(src.dayLabels[d - 1]) + '</b><div class="sub">' +
-          APP.exerciseList(src, f.seedWeek, d).map(function (e) { return esc(e.name); }).join(' · ') + '</div></div></div></div>';
+        h += '<div class="list" style="margin:0 calc(-1 * var(--pad)) 8px"><div class="item"><div class="grow"><b>' + esc(src.dayLabels[d - 1]) + '</b><div class="sub">' +
+          APP.exerciseList(src, f.seedWeek, d).map(function (e) { return esc(e.name); }).join(' • ') + '</div></div></div></div>';
       }
     } else {
       h += '<label>Days (comma-separated)</label><input data-nf="days" value="' + esc(f.days) + '">';
@@ -366,7 +417,7 @@
 
   function renderSettings() {
     var md = meta();
-    var h = '<div class="head"><div class="grow"><h1>Settings</h1></div></div>';
+    var h = topBar('<div class="grow"><h1 style="text-transform:none;font-size:26px">Settings</h1></div>');
     h += '<h2>Backup</h2><div class="list"><div class="item"><div class="grow">Export backup<div class="sub">' +
       (md.lastExport ? 'Last export ' + esc(md.lastExport) : 'Never exported') + '. ' +
       (NATIVE ? 'Saved continuously to ' + esc(NATIVE.where) + '.' : 'Data lives only on this device.') + '</div></div>' +
@@ -374,21 +425,21 @@
       '<div class="item"><div class="grow">Import backup<div class="sub">Replaces everything on this device.</div></div>' +
       '<label class="btn">Import<input type="file" accept=".json,application/json" data-act="import" hidden></label></div></div>';
     h += '<h2>Exercise library</h2><div class="list">' +
-      '<div class="item"><input id="libIn" class="grow" placeholder="New exercise name" style="height:40px;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:0 10px">' +
+      '<div class="item"><input id="libIn" class="textin" placeholder="New exercise name" style="flex:1">' +
       '<button class="btn" data-act="libadd">Add</button></div>' +
       state.library.map(function (n) {
-        return '<div class="item"><a class="grow" href="#/h/' + encodeURIComponent(n) + '" style="text-decoration:none">' + esc(n) + '</a>' +
-          '<button class="iconbtn" data-act="librm" data-name="' + esc(n) + '" aria-label="Remove">×</button></div>';
+        return '<div class="item"><button class="grow" style="text-align:left" data-act="libhist" data-name="' + esc(n) + '">' + esc(n) + '</button>' +
+          '<button class="icon" style="color:var(--dim)" data-act="librm" data-name="' + esc(n) + '" aria-label="Remove">' + ICON.close + '</button></div>';
       }).join('') + '</div>';
-    h += '<p class="muted">Targets follow the progression model in this repo (one step harder per week ≈ +1 rep ≈ −1 RIR ≈ +2.5% load). ' +
-      'Undo: the day menu (⋯) or the toast after a change.</p>';
+    h += '<p class="muted page">Targets follow the progression model in this repo (one step harder per week ≈ +1 rep ≈ −1 RIR ≈ +2.5% load). ' +
+      'Undo: the workout menu or the toast after a change.</p>';
     return h;
   }
 
   // ------------------------------------------------------------------ events
 
   function dayRef(el) {
-    var head = view.querySelector('.head[data-meso]');
+    var head = view.querySelector('.top[data-meso]');
     var ex = el.closest('[data-ex]');
     return {
       mesoId: head.dataset.meso, week: +head.dataset.week, day: +head.dataset.day,
@@ -433,7 +484,7 @@
     var f = document.activeElement;
     if (f && f.classList && f.classList.contains('field') && view.contains(f)) f.blur();
     var a = b.dataset.act;
-    var ref = view.querySelector('.head[data-meso]') ? dayRef(b) : null;
+    var ref = view.querySelector('.top[data-meso]') ? dayRef(b) : null;
     switch (a) {
       case 'log': return onLog(ref);
       case 'setmenu': return setMenu(ref);
@@ -441,14 +492,14 @@
       case 'daymenu': return dayMenu(ref);
       case 'addset': return act(function () { APP.addSet(state, ref); });
       case 'addex': return pickExercise('Add exercise', function (n) { act(function () { return APP.addExercise(state, ref.mesoId, ref.week, ref.day, n); }); });
-      case 'history': {
-        var name = APP.dayView(state, ref.mesoId, ref.week, ref.day).exercises[ref.ex].name;
-        return go('#/h/' + encodeURIComponent(name));
-      }
-      case 'bodyweight': return prompt('Bodyweight (lb)', fmt(APP.dayView(state, ref.mesoId, ref.week, ref.day).bodyweight), function (v) {
-        if (v.trim() !== '' && APP.num(v) == null) return toast('Numbers only.');
-        act(function () { APP.setBodyweight(state, ref.mesoId, ref.week, ref.day, v); });
-      }, { numeric: true });
+      case 'history': return showHistory(APP.dayView(state, ref.mesoId, ref.week, ref.day).exercises[ref.ex].name);
+      case 'libhist': return showHistory(b.dataset.name);
+      case 'cal': calOpen = !calOpen; return render();
+      case 'newmenu': return menu('New meso', [
+        { label: 'From ' + (currentMeso() ? currentMeso().name : 'current meso'), disabled: !currentMeso(), fn: function () { go('#/new/' + encodeURIComponent(state.currentMesoId)); } },
+        { label: 'Blank', fn: function () { go('#/new/'); } },
+      ]);
+      case 'bodyweight': return editBodyweight(ref);
       case 'back': return history.length > 1 ? history.back() : go('#/plan');
       case 'mesomenu': return mesoMenu(b.dataset.meso);
       case 'seedweek': newForm.seedWeek = +b.dataset.w; return render();
@@ -465,6 +516,13 @@
       });
     }
   });
+
+  function editBodyweight(ref) {
+    prompt('Bodyweight (lb)', fmt(APP.dayView(state, ref.mesoId, ref.week, ref.day).bodyweight), function (v) {
+      if (v.trim() !== '' && APP.num(v) == null) return toast('Numbers only.');
+      act(function () { APP.setBodyweight(state, ref.mesoId, ref.week, ref.day, v); });
+    }, { numeric: true });
+  }
 
   function onLog(ref) {
     var s = APP.dayView(state, ref.mesoId, ref.week, ref.day).exercises[ref.ex].sets[ref.set];
@@ -488,7 +546,7 @@
     var logged = e.sets.some(function (s) { return s.status === 'complete'; });
     menu(e.name, [
       { label: e.note ? 'Edit note' : 'Add note', fn: function () { prompt('Note (shows on this exercise from now on)', e.note, function (v) { act(function () { APP.setNote(state, ref, v); }); }); } },
-      { label: 'History', fn: function () { go('#/h/' + encodeURIComponent(e.name)); } },
+      { label: 'History', fn: function () { showHistory(e.name); } },
       { label: 'Add set', fn: function () { act(function () { APP.addSet(state, { mesoId: ref.mesoId, week: ref.week, day: ref.day, ex: ref.ex, set: null }); }); } },
       { label: 'Skip remaining sets', fn: function () { act(function () { APP.skipRest(state, ref); }); } },
       { label: 'Replace exercise', disabled: logged, fn: function () { pickExercise('Replace ' + e.name, function (n) { act(function () { return APP.replaceExercise(state, ref, n); }); }); } },
@@ -501,8 +559,8 @@
   function dayMenu(ref) {
     menu('Week ' + ref.week + ' · Day ' + ref.day, [
       { label: 'Undo last change', disabled: !undoStack.length, fn: undo },
-      { label: 'Week / day grid', fn: function () { go('#/plan/' + encodeURIComponent(ref.mesoId)); } },
-      { label: 'Bodyweight', fn: function () { view.querySelector('[data-act="bodyweight"]').click(); } },
+      { label: calOpen ? 'Hide weeks' : 'Show weeks', fn: function () { calOpen = !calOpen; render(); } },
+      { label: 'Bodyweight', fn: function () { editBodyweight(ref); } },
       { label: 'Add exercise', fn: function () { view.querySelector('[data-act="addex"]').click(); } },
       { label: 'Finish day (skip remaining sets)', fn: function () { act(function () { APP.skipRest(state, { mesoId: ref.mesoId, week: ref.week, day: ref.day }); }, { undoToast: 'Day finished.' }); } },
     ]);
@@ -557,7 +615,7 @@
     mark();
   }
 
-  window.addEventListener('hashchange', function () { closeSheet(); window.scrollTo(0, 0); render(); });
+  window.addEventListener('hashchange', function () { closeSheet(); calOpen = false; window.scrollTo(0, 0); render(); });
   render();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});

@@ -1,6 +1,6 @@
 # STATE
 
-**Updated:** 2026-12-06 (app MVP)
+**Updated:** 2026-12-08 (RP-style polish, history sheet, dev tooling)
 
 ## Where things stand
 
@@ -32,6 +32,7 @@ Assume the next meso repeats this structure (`32108`, 4 days, same list) unless 
 - Program lineage: "New workout plan (copy)" (Aug 27 – Oct 18) → "Meso 3" (Oct 19 – now). The 8-week "New workout plan" is valid evidence for the rules but is not the program.
 - Exercise tiers: main compound first, then 1–2 near-compound lifts (always done), then accessories (lateral raises, curls, triceps, upright rows: often skipped). Workouts may split across dates; mid-meso swaps happen.
 - **App (user, 2026-12-06):** phone PWA on GitHub Pages (repo made public; `data/raw/` stays gitignored), on-device storage + JSON export/import, no accounts or sync. MVP = report 05's "must" list plus exercise history, trend icons, swap/add/reorder exercises, exercise notes and a simple exercise library (names only, user can add). Skipped: feedback prompts, custom increments, templates, myoreps.
+- **App look (user, 2026-12-08):** match RP's mobile layout (measured specs in `docs/DESIGN.md`), "nice but not too much". Polish pass done: full-bleed cards, 32px fields, 27px log boxes, RP-style top bar with progress bar, calendar dropdown (replaces prev/next arrows and the Plan grid), history button on every exercise opening a history sheet, Mesocycles list as the second tab. No paid developer account: reinstall weekly with `npm run phone`; it backs up the phone's data first.
 - **App behavior choices (made while building; revisit if they feel wrong):** a day is stored only once touched; untouched days are derived (exercise list from the latest earlier touched week of that day, sets from the model). Deload is not blocked when accumulation days are unfinished (a banner warns). Replace is refused once a set of that exercise is logged. Weight edits auto-fill later sets that showed the same weight (RP's default setting). Imported RP days with no logged/skipped set are not imported (RP's stored future rows were stale). New meso: source week defaults to the last fully finished hard week (what RP's copy screen recommends), per-slot fallback to the latest completed week, 3 sets each.
 
 ## Open questions

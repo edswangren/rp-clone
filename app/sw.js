@@ -1,7 +1,7 @@
 // Offline cache for the app shell. Serves from cache, refreshes the cache in the background,
 // so a new deploy shows on the next launch. Bump VERSION to drop old caches.
 'use strict';
-var VERSION = 'v1';
+var VERSION = 'v2';
 var FILES = ['./', 'index.html', 'app.css', 'app.js', 'core.js', 'progression.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function (e) {

@@ -1,0 +1,52 @@
+# App design reference
+
+The app's look follows RP Hypertrophy's mobile layout: the user knows it and asked for it. Copy **layout,
+sizes and colors** (measured below). Never copy RP's logo, name, font files, icons or text; our icons are
+simple line SVGs drawn in `app/app.js` (`ICON`), and the font is the system font.
+
+## Reference screens (local only)
+
+`research/sources/rp-screens/*.png` (gitignored: third-party UI). These are RP web app screens at
+390pt width, captured 2026-12-08:
+
+- `day-unlogged.png`
+- `day-logged.png`
+- `calendar-grid.png`
+- `history-sheet.png`
+- `meso-list.png`
+
+The user cancelled RP, so access may lapse; if the folder is missing, use the measurements below.
+
+**To capture more while access lasts** (read-only: open menus and dialogs, never log, edit or delete):
+1. In Chrome, load `https://training.rpstrength.com/...`.
+2. In the page, run JS that replaces `document.body` with a 390×844 same-origin `<iframe>` of the target URL. A phone-width iframe gets the mobile layout; resizing the window does not work.
+3. Zoom-screenshot it with `save_to_disk`.
+4. Read sizes with `getComputedStyle` inside the iframe. Output is truncated around 1 KB per call, so stash the result in `window._o` and read it in slices.
+
+## Measured specs (RP, 390pt wide)
+
+| Element | Spec | Our token / class |
+|---|---|---|
+| Page background | `#131416` | `--bg` |
+| Cards, top bar, sheets | `#252627`, full-bleed (no side margin), ~12px gaps between | `--card`, `.ex` |
+| Text / dim text | `#f3f5f7` / 55% alpha | `--text` / `--dim` |
+| Accent (next set, done) | `#10b981`; filled log box darker green | `--accent`, `--accent-fill` |
+| Top bar | "WEEK 4 **DAY 4**" 21/700 uppercase, day part dim; sub 14 dim "Friday • Meso 3"; 2px progress bar under it | `.top` |
+| Exercise card padding | 16 top, 8 bottom (+10 from the last row = 18) | `.ex` |
+| Exercise name / equipment | 18/700 / 14 dim | `.exname` / `.exsub` |
+| Column heads | 14/500, centered over the inputs | `.colheads` |
+| Set row | 10px vertical padding, 56px pitch, divider `rgba(244,246,248,.1)` inset 16 on the left | `.row` |
+| Inputs | 32h, ~98w, bg `#131416`, 1px border at 10% alpha, radius 2, 16px text; target reps as a dim placeholder | `.field` |
+| Log box | 27px, 3px border at 30% alpha, radius 3; next = green border; logged = green fill + check | `.log .box` |
+| Columns | kebab 32 · weight · reps · trend 41 · log 41, right padding 16 | `.row` grid |
+| Header icons | 24px glyphs in 32px targets, 16px apart | `.icon` |
+| History | bottom sheet: "Exercise history" 28/700, exercise name sub; groups "MESO 3 - 5 WEEKS"; rows "180 lb × 10, 9, 9" left, "WEEK 4 - DAY 3" + date right; deload rows dim with a DELOAD tag | `showHistory`, `.hrow` |
+| Calendar | dropdown under the top bar: week columns (number + "N RIR", last "DL"), day cells in monospace weekday abbreviations; done green, here outlined green, next-to-do dot | `renderCal`, `.cal` |
+| Meso list | name 18/700, "5 WEEKS - 4 DAYS/WEEK" small caps dim, CURRENT badge (indigo) or done check, kebab | `renderPlan` |
+
+## Deliberate differences
+
+- Bottom tab bar (Workout / Mesocycles / Settings): RP uses a side menu.
+- No muscle-group tags or grouping (no data for them); one card per exercise.
+- The recommended weight range shows under the weight field only while it is focused.
+- Week RIR is in the top bar's subtitle ("• 0 RIR" / "• Deload").
