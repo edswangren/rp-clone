@@ -12,6 +12,7 @@ loads `file://`, so there are no ES modules at runtime. Every layer has one job;
 |---|---|---|
 | `app/src/core/` | All logic: pure functions over plain JSON state (`state.js` documents the shape). One namespace: `import * as APP from '../core/index.js'`. | No DOM, no imports from lib/ui/views. Every new function gets a test in `core.test.js`. `model.js` is the only import of `model/progression.js`. |
 | `app/src/core/catalog.js` | The exercise catalog: `[name, muscle, equipment, load]`. | `modelEquipment()` maps it onto the model's `equipment`. |
+| `app/src/core/timer.js` | Rest timer and exercise durations, derived from logged sets' `at` times (`timerView`, `activeTimer`, `exerciseDurations`). | Takes `now` as a parameter; the 1 s tick lives in `views/RestTimer.jsx` only. A superset counts as one exercise. |
 | `app/src/lib/store.js` | The one app state, persisted and undoable. `useAppState()` to read, `act(fn)` to change. | Change state **only** inside `act(s => APP.something(s, …))`. Return a string from `fn` to refuse (rolled back, shown as a toast). UI-only state (open sheet, toggles, drafts) stays in components. |
 | `app/src/lib/router.js` | Hash routes. | Build every link with `href.*`; add new routes there and in `views/App.jsx`. |
 | `app/src/lib/` (other) | `storage.js` (native bridge or localStorage), `format.js` (display helpers). | |

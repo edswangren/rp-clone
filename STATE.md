@@ -1,6 +1,6 @@
 # STATE
 
-**Updated:** 2026-12-08 (Preact refactor, swipe drawers, exercise catalog, muscle groups, reps info, font)
+**Updated:** 2026-12-08 (rep cap, real dates, supersets, rest timer, weight warning, fonts and icons)
 
 ## Where things stand
 
@@ -10,33 +10,24 @@
 - **iPhone app** (`ios/`, 2026-12-08): the user wants apps installed over the cable, not manual phone steps. A native WKWebView shell runs the same web app with data in Documents/lift-data.json; `npm run phone` builds and installs it (phone must be unlocked). Free Personal Team signing: the install expires every 7 days; rerun `npm run phone` (data is kept).
 - **App built** (`app/`): phone-first PWA, live at https://edswangren.github.io/rp-clone/ (GitHub Pages, deployed by `.github/workflows/pages.yml` on push to main). Data lives in the phone's browser storage; backup = Settings → Export (JSON). History is loaded once from `data/raw/app-import.json` (`npm run backup` builds it from the export + manual log). Observed RP app behavior and the MVP requirement list: `research/reports/05-rp-app-behavior.md`.
 
-## Program of record
-
-Meso 3: 5 weeks, microRirs `32108`, 4 days, bodyweight 196 lb (latest logged). Current exercise list (week 4, including mid-meso swaps), main lifts first:
-
-| Day | Exercises (in order) |
-|---|---|
-| 1 Mon | Bench Press (Medium Grip); Bench Press (Incline, Medium Grip); Pushup (Deficit); JM Press; Dumbbell Skullcrusher; Pullup (Normal Grip); Barbell Upright Row |
-| 2 Tue | Barbell Squat (High Bar); Thrusters; Bulgarian Split Squat (Glute-Focused); Cable Triceps Pushdown (Bar); Dumbbell Lateral Raise |
-| 3 Thu | Barbell Bent Over Row; Dumbbell Row (Single-Arm, Supported); Pullup (Wide Grip); Dumbbell Press (Flat); Dumbbell Curl (Incline); Barbell Upright Row |
-| 4 Fri | Deadlift; Bulgarian Split Squat (Glute-Focused); Pulldown (Wide Grip); Dumbbell Lateral Raise; Dumbbell Curl (Incline) |
-
-Progress as of the RP export: weeks 1–3 done. Week 4: days 1–3 done (day 3's second half is in `data/raw/manual-log.csv`, user-reported; the RP export is final), day 4 not started. Deload (week 5) not started. Check `status` per set (`complete` / `skipped` / `ready`) rather than dates.
-
-Assume the next meso repeats this structure (`32108`, 4 days, same list) unless the user says otherwise.
+Personal program notes (exercise list, lineage) live locally in `data/raw/PROGRAM.md` (gitignored).
 
 ## Decisions
 
 - Goal: a free, simple replacement for RP's weekly prescription. The native-iOS-clone plan is archived (`archive/ios-clone/`).
 - The model copies RP faithfully. Weekly step = 1 rep ≈ 1 RIR ≈ 2.5% load. Load rises automatically when 2.5% rounds to a real increment, or when the user logs a heavier weight. A new meso = last hard week's weights, reps −2.
 - Skipped sets never progress (carry forward), which matches RP.
-- Program lineage: "New workout plan (copy)" (Aug 27 – Oct 18) → "Meso 3" (Oct 19 – now). The 8-week "New workout plan" is valid evidence for the rules but is not the program.
-- Exercise tiers: main compound first, then 1–2 near-compound lifts (always done), then accessories (lateral raises, curls, triceps, upright rows: often skipped). Workouts may split across dates; mid-meso swaps happen.
 - **App (user, 2026-12-06):** phone PWA on GitHub Pages (repo made public; `data/raw/` stays gitignored), on-device storage + JSON export/import, no accounts or sync. MVP = report 05's "must" list plus exercise history, trend icons, swap/add/reorder exercises, exercise notes and a simple exercise library (names only, user can add). Skipped: feedback prompts, custom increments, templates, myoreps.
 - **App look (user, 2026-12-08):** match RP's mobile layout (measured specs in `docs/DESIGN.md`), "nice but not too much". Polish pass done: full-bleed cards, 32px fields, 27px log boxes, RP-style top bar with progress bar, calendar dropdown (replaces prev/next arrows and the Plan grid), history button on every exercise opening a history sheet, Mesocycles list as the second tab. No paid developer account: reinstall weekly with `npm run phone`; it backs up the phone's data first.
 - **App behavior choices (made while building; revisit if they feel wrong):** a day is stored only once touched; untouched days are derived (exercise list from the latest earlier touched week of that day, sets from the model). Deload is not blocked when accumulation days are unfinished (a banner warns). Replace is refused once a set of that exercise is logged. Weight edits auto-fill later sets that showed the same weight (RP's default setting). Imported RP days with no logged/skipped set are not imported (RP's stored future rows were stale). New meso: source week defaults to the last fully finished hard week (what RP's copy screen recommends), per-slot fallback to the latest completed week, 3 sets each.
 
-- **App refactor + features (user, 2026-12-08):** UI rewritten in Preact + JSX, bundled by esbuild (layout and patterns in `docs/APP-DEV.md`). All bottom sheets swipe down to dismiss (grab handle; no X / Cancel / "Got it"). The exercise library is pre-filled with a 300-exercise catalog (RP's names, muscle group, equipment; `app/src/core/catalog.js`); `state.library` now holds only custom names. Catalog equipment feeds the model's increments (changes vs. the old name guess: Thrusters → dumbbell, V-Up (Weighted) → bodyweight). Known limitation: assisted-machine exercises are treated as bodyweight (reps only). Consecutive exercises with the same muscle share one card under a muscle tag, as in RP; muscles match what RP recorded for the user's exercises (Deadlift = glutes). Info icon on REPS opens a "Target reps" drawer that varies by week (normal / last hard week / deload). Font: TASA Orbiter (OFL), bundled.
+- **App refactor + features (user, 2026-12-08):** UI rewritten in Preact + JSX, bundled by esbuild (layout and patterns in `docs/APP-DEV.md`). All bottom sheets swipe down to dismiss (grab handle; no X / Cancel / "Got it"). The exercise library is pre-filled with a 300-exercise catalog (RP's names, muscle group, equipment; `app/src/core/catalog.js`); `state.library` now holds only custom names. Catalog equipment feeds the model's increments (changes vs. the old name guess: Thrusters → dumbbell, V-Up (Weighted) → bodyweight). Known limitation: assisted-machine exercises are treated as bodyweight (reps only). Consecutive exercises with the same muscle share one card under a muscle tag, as in RP; muscles match what RP recorded for the user's exercises (Deadlift = glutes). Info icon on REPS opens a "Target reps" drawer that varies by week (normal / last hard week / deload). Fonts (OFL, bundled): TASA Orbiter body, Funnel Display headings and exercise names, Martian Mono calendar numerals. Icons: Phosphor (MIT, fill weight); the "maintained" trend icon is our own.
+
+- **Rep cap (user, 2026-12-08):** no loaded lift is prescribed more than 15 reps. When a week's reps would pass 15, the weight rises one increment at a time until reps ≤ 15 (reps blank, so the week's RIR shows, if they fall under 5). Opt-in model param `repCap` (SPEC §4/§6), never applied in the deload; bodyweight lifts are exempt. Dumbbells step by 5 lb when the weight is a multiple of 5. Replay accuracy is unchanged (the model default is no cap).
+- **Real dates (user, 2026-12-08):** each logged set stores its time (`at`). The calendar shows the date each day was done ("+" when it spans dates); the top bar shows the day's date(s), or "last done N days ago" for an untouched day. An exercise logged across dates stays one exercise.
+- **Supersets (user, 2026-12-08):** exercise menu "Superset with next" links two cards (`superset: true` = linked to the exercise above; chains allowed). Linked cards share a colored bar and a SUPERSET tag. Links carry into later weeks and new mesos; moving or removing an exercise drops its links.
+- **Rest timer (user delegated the UX, 2026-12-08):** a pill above the tab bar shows time since the last logged set and time on the current exercise (a superset counts as one). Derived from set times, so it survives relaunches; it hides 30 min after the last log or when the day is done. Finished exercises show their total minutes. Native shell: Live Activity with the same count-ups, screen kept awake while it runs.
+- **Weight warning (2026-12-08):** logging a set more than 15% from its target weight still logs, with an Undo toast ("Logged X lb; target was Y lb."). Not for bodyweight lifts or sets without a target.
 
 ## Open questions
 

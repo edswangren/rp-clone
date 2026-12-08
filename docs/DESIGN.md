@@ -1,9 +1,15 @@
 # App design reference
 
 The app's look follows RP Hypertrophy's mobile layout: the user knows it and asked for it. Copy **layout,
-sizes and colors** (measured below). Never copy RP's logo, name, icons or text; our icons are
-simple line SVGs in `app/src/ui/icons.jsx`. The font is TASA Orbiter (SIL OFL, `app/src/fonts/` with its
-license), the same open-source family RP uses, bundled from its public release, with a system-font fallback.
+sizes and colors** (measured below). Never copy RP's logo, name, custom art or text.
+
+- **Fonts:** the same open-source families RP uses, all SIL OFL, bundled in `app/src/fonts/` with their
+  licenses, with system-font fallbacks:
+  - TASA Orbiter for body text (`--font`).
+  - Funnel Display (`--display`) for h1–h5, exercise names, meso names and sheet titles.
+  - Martian Mono (`--mono`, 13px/300) for calendar cells and small numerals.
+- **Icons:** Phosphor Icons (MIT, `app/src/ui/LICENSE-phosphor.txt`), fill weight, 256 viewBox, in
+  `app/src/ui/icons.jsx`. RP's "maintained" trend icon is custom, so ours is our own composition.
 
 ## Reference screens (local only)
 
@@ -42,10 +48,12 @@ The user cancelled RP, so access may lapse; if the folder is missing, use the me
 | Columns | kebab 32 · weight · reps · trend 41 · log 41, right padding 16 | `.row` grid |
 | Header icons | 24px glyphs in 32px targets, 16px apart | `.icon` |
 | History | bottom sheet: "Exercise history" 28/700, exercise name sub; groups "MESO 3 - 5 WEEKS"; rows "180 lb × 10, 9, 9" left, "WEEK 4 - DAY 3" + date right; deload rows dim with a DELOAD tag | `views/HistorySheet.jsx`, `.hrow` |
-| Calendar | dropdown under the top bar: week columns (number + "N RIR", last "DL"), day cells in monospace weekday abbreviations; done green, here outlined green, next-to-do dot | `views/Calendar.jsx`, `.cal` |
+| Calendar | dropdown under the top bar: week columns (number + "N RIR", last "DL"), day cells in Martian Mono: the date the day was done ("Dec 4", "+" when it spans dates), "Day N" when untouched; done green, here outlined green, next-to-do dot | `views/Calendar.jsx`, `.cal` |
 | Muscle groups | consecutive exercises with the same muscle share one card (split by a 1px `--bg` line), 24px above a tagged card; the tag ("GLUTES") floats half over the card's top edge at the left padding: 20h, bg ≈ `#284d43`, 1px border = accent at 45%, uppercase 13px; custom exercises get their own untagged card | `.mgroup`, `.muscletag`, `APP.muscleRuns` |
 | Drawers | slide up over a 60% black backdrop; grab handle 36×5 at the top; swipe down (or tap the backdrop) to dismiss; no close/Cancel/"Got it" buttons | `ui/Sheet.jsx` |
 | Reps info | info icon in the REPS column head opens a "Target reps" drawer; text depends on the week (normal / last hard week / deload), our own wording | `views/RepsInfoSheet.jsx` |
+| Rest timer (ours) | pill fixed 66px above the bottom (over the tab bar), centered: "REST 1:42" 20/700 accent with an 11px dim label, then the current exercise and its clock 14 dim; bg `--raise`, radius 22, shadow; `.timerspace` (64px) keeps the last card clear | `views/RestTimer.jsx`, `.resttimer` |
+| Superset (ours) | linked cards get a 3px inset left bar `--ss` (`#8b93ff`), a connector across the gap between cards, and a SUPERSET tag after the name (11px uppercase, indigo at 18%) | `.ex.ss`, `.mgroup.ssjoin`, `.sstag` |
 | Meso list | name 18/700, "5 WEEKS - 4 DAYS/WEEK" small caps dim, CURRENT badge (indigo) or done check, kebab | `views/Mesos.jsx` |
 
 ## Deliberate differences

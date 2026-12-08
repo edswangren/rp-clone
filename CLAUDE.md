@@ -1,6 +1,6 @@
 # rp-clone
 
-Free reimplementation of RP Hypertrophy's weekly weight/rep prescription. Start with README.md (overview, API usage, data layout). Current status, program and decisions: @STATE.md.
+Free reimplementation of RP Hypertrophy's weekly weight/rep prescription. Start with README.md (overview, API usage, data layout). Current status and decisions: @STATE.md. The user's personal program notes are local only, in `data/raw/PROGRAM.md` (gitignored).
 
 ## Commands
 
