@@ -681,3 +681,51 @@ test('supersets: link with next, carry to later weeks and new mesos, unlink on m
   APP.setSuperset(s, r(0), false);
   assert.deepEqual(flags()[0], '--');
 });
+
+test('timer: rest since the last set, exercise clock from the previous exercise, supersets as one, idle stop', () => {
+  const s = APP.emptyState();
+  const m = APP.newBlankMeso(s, { name: 'T', microRirs: '328', dayLabels: ['A'] });
+  ['Bench Press (Medium Grip)', 'Barbell Upright Row', 'Pullup (Normal Grip)'].forEach((n) => APP.addExercise(s, m.id, 1, 1, n));
+  APP.setSuperset(s, { mesoId: m.id, week: 1, day: 1, ex: 1 }, true);
+  const t0 = Date.UTC(2026, 2, 5, 18, 0);
+  const min = 60e3;
+  const log = (ex, set, at) => {
+    const ref = { mesoId: m.id, week: 1, day: 1, ex, set };
+    APP.setWeight(s, ref, 100); APP.setReps(s, ref, 8);
+    assert.equal(APP.logSet(s, ref, new Date(at)), null);
+  };
+  assert.equal(APP.timerView(m, 1, 1, t0), null);
+  assert.equal(APP.timerView(m, 2, 1, t0), null);
+  log(0, 0, t0);
+  assert.deepEqual(APP.timerView(m, 1, 1, t0 + min), { restStart: t0, exercise: 'Bench Press (Medium Grip)', exerciseStart: t0 });
+  log(0, 1, t0 + 3 * min);
+  log(0, 2, t0 + 6 * min);
+  // bench done: the next exercise (a superset) starts its clock at the end of bench
+  const next = APP.timerView(m, 1, 1, t0 + 7 * min);
+  assert.deepEqual(next, { restStart: t0 + 6 * min, exercise: 'Barbell Upright Row + Pullup (Normal Grip)', exerciseStart: t0 + 6 * min });
+  log(1, 0, t0 + 8 * min);
+  log(2, 0, t0 + 9 * min);
+  assert.equal(APP.timerView(m, 1, 1, t0 + 10 * min).exerciseStart, t0 + 6 * min);
+  assert.deepEqual(APP.activeTimer(s, t0 + 10 * min), { week: 1, day: 1, ...APP.timerView(m, 1, 1, t0 + 10 * min) });
+  // idle for 30 min: stopped
+  assert.equal(APP.timerView(m, 1, 1, t0 + 40 * min), null);
+  assert.equal(APP.activeTimer(s, t0 + 40 * min), null);
+  // durations: bench 6 min (first set has no earlier log); superset unfinished
+  let v = APP.dayView(s, m.id, 1, 1);
+  assert.deepEqual(v.exercises.map((e) => e.duration), [6 * min, null, null]);
+  ['1|1', '1|2', '2|1', '2|2'].forEach((k) => { const [ex, set] = k.split('|').map(Number); log(ex, set, t0 + (10 + ex + set) * min); });
+  v = APP.dayView(s, m.id, 1, 1);
+  assert.deepEqual(v.exercises.map((e) => e.duration), [6 * min, 8 * min, null]);
+  // finished day: no timer; a day split across dates restarts the clock at its own first set
+  assert.equal(APP.timerView(m, 1, 1, t0 + 15 * min), null);
+  assert.deepEqual(APP.exerciseDurations(null), []);
+  assert.equal(APP.activeTimer(APP.emptyState()), null);
+});
+
+test('exerciseDurations: a long break restarts the clock; untimed or single instant sets give none', () => {
+  const ex = (name, sets, superset) => ({ name, note: '', ...(superset ? { superset } : {}), sets });
+  const c = (at) => ({ status: 'complete', weight: 1, reps: 1, at: new Date(at).toISOString() });
+  const t0 = Date.UTC(2026, 2, 5);
+  const d = { exercises: [ex('A', [c(t0)]), ex('B', [c(t0 + 3600e3), c(t0 + 3720e3)]), ex('C', [{ status: 'complete', weight: 1, reps: 1 }])] };
+  assert.deepEqual(APP.exerciseDurations(d), [null, 120e3, null]);
+});

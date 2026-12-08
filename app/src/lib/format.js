@@ -20,6 +20,17 @@ export function shortDate(s) {
 /** Days ago in words: 'today', 'yesterday', '9 days ago'. */
 export function ago(days) { return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago'; }
 
+/** Elapsed time: '0:42', '12:05', '1:02:09'. */
+export function clock(ms) {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60;
+  const p = (n) => (n < 10 ? '0' : '') + n;
+  return h ? h + ':' + p(m) + ':' + p(s) : m + ':' + p(s);
+}
+
+/** Duration in whole minutes: '8 min' (at least 1). */
+export function minutes(ms) { return Math.max(1, Math.round(ms / 60e3)) + ' min'; }
+
 /** Hyphens that never break a line ("Glute-Focused" stays together). */
 export function nobreak(s) { return String(s).replace(/-/g, '‑'); }
 

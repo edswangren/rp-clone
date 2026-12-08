@@ -3,7 +3,7 @@
 // The REPS column head has an info button that explains this week's rep targets.
 import * as APP from '../core/index.js';
 import { act, getState } from '../lib/store.js';
-import { fmt, nobreak } from '../lib/format.js';
+import { fmt, minutes, nobreak } from '../lib/format.js';
 import { Icon } from '../ui/icons.jsx';
 import { menu, prompt } from '../ui/sheets.jsx';
 import { pickExercise } from '../ui/ExercisePicker.jsx';
@@ -59,6 +59,7 @@ export function ExerciseCard({ at, view, ex, next }) {
         {ex.bodyweight
           ? <>Bodyweight @ <button onClick={() => editBodyweight(at)}>{view.bodyweight != null ? fmt(view.bodyweight) + ' lb' : 'set'}</button></>
           : ex.equipment}
+        {ex.duration && ' • ' + minutes(ex.duration)}
         {ex.supersetNext && !ex.superset && <span class="sstag">Superset</span>}
         {ex.mode === 'none' && ex.sets.length ? ' • no target yet: pick a weight' : ''}
       </div>

@@ -3,6 +3,7 @@
 // resets on navigation.
 import { useEffect } from 'preact/hooks';
 import { useAppState } from '../lib/store.js';
+import { startNativeTimerSync } from '../lib/nativeTimer.js';
 import { href, useRoute } from '../lib/router.js';
 import { Icon } from '../ui/icons.jsx';
 import { SheetHost, closeSheet } from '../ui/Sheet.jsx';
@@ -38,6 +39,7 @@ export function App() {
   useAppState(); // every view reads getState(); re-render the tree on each change
   const route = useRoute();
   const key = route.name + '/' + route.args.join('/');
+  useEffect(startNativeTimerSync, []);
 
   useEffect(() => {
     if (route.name === 'plan') { location.replace(href.mesos()); return; } // old link (#/plan)

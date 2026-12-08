@@ -11,6 +11,7 @@ import { TopBar } from '../ui/TopBar.jsx';
 import { menu } from '../ui/sheets.jsx';
 import { pickExercise } from '../ui/ExercisePicker.jsx';
 import { Calendar } from './Calendar.jsx';
+import { RestTimer } from './RestTimer.jsx';
 import { ExerciseCard, editBodyweight } from './ExerciseCard.jsx';
 import './Day.css';
 
@@ -96,6 +97,7 @@ export function Day({ mesoId, week, day }) {
         </section>
       ))}
       <button class="addex" onClick={() => addExercise(at)}>+ Add exercise</button>
+      <RestTimer mesoId={mesoId} week={week} day={day} />
     </>
   );
 }
