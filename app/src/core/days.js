@@ -3,7 +3,6 @@
 import RP from './model.js';
 import { DEFAULT_SETS, DEFAULT_SEED_OFFSET, REP_CAP, DUMBBELL_STEP, dayKey, getMeso, localDate, weekCount, isDeloadWeek, rirDigit } from './state.js';
 import { exerciseInfo, modelEquipment, equipmentLabel } from './exercises.js';
-import { exerciseDurations } from './timer.js';
 
 /** {name, note, superset?} of an exercise: what carries from one week (or meso) to the next. */
 export function slotOf(e) {
@@ -164,7 +163,6 @@ export function dayView(state, mesoId, week, day) {
   const rir = rirDigit(meso, week);
   const bw = dayBodyweight(state, meso, week, day);
   const list = stored ? stored.exercises : exerciseList(meso, week, day);
-  const durations = exerciseDurations(stored);
   const exercises = list.map((e, ei) => {
     const count = stored ? e.sets.length : null;
     const out = count === 0 ? { mode: 'none', sets: [] } : prescribe(state, meso, week, day, e.name, count);
@@ -174,7 +172,7 @@ export function dayView(state, mesoId, week, day) {
     const next = list[ei + 1];
     return {
       index: ei, name: e.name, note: e.note || '', mode: out.mode, bodyweight: bodyweightEx,
-      superset: ei > 0 && !!e.superset, supersetNext: !!(next && next.superset), duration: durations[ei] || null,
+      superset: ei > 0 && !!e.superset, supersetNext: !!(next && next.superset),
       muscle: info ? info.muscle : null, equipment: equipmentLabel(e.name),
       sets: sets.map((s, si) => {
         const t = out.sets[si] || null;

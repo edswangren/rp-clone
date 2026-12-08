@@ -1,5 +1,5 @@
-// The rest timer as a Live Activity: line 1 "Rest" and the time since the set was logged, line 2 the
-// exercise and the time since it started. Colors match the web app (app/src/styles/base.css).
+// The lap stopwatch as a Live Activity: "LAP n" above the big time since the lap began, then "Total" and the
+// time since the stopwatch started. Colors match the web app (app/src/styles/base.css).
 
 import ActivityKit
 import SwiftUI
@@ -7,10 +7,15 @@ import WidgetKit
 
 private let accent = Color(red: 0x10 / 255, green: 0xB9 / 255, blue: 0x81 / 255)   // --accent #10b981
 private let background = Color(red: 0.086, green: 0.094, blue: 0.11)              // the app's page background
+private let dim = Color.white.opacity(0.55)
 
 /// Counts up from `start`, stopping at the activity's stale date.
 private func elapsed(_ start: Date, _ state: RestActivityAttributes.ContentState) -> Text {
     Text(timerInterval: start...max(start, state.staleDate), countsDown: false)
+}
+
+private func lapLabel(_ state: RestActivityAttributes.ContentState) -> Text {
+    Text("LAP \(state.lap)")
 }
 
 struct RestLiveActivity: Widget {
@@ -23,28 +28,33 @@ struct RestLiveActivity: Widget {
             let state = context.state
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label("Rest", systemImage: "timer").font(.headline).foregroundStyle(accent)
+                    VStack(alignment: .leading, spacing: 2) {
+                        lapLabel(state).font(.caption.weight(.semibold)).foregroundStyle(dim)
+                        elapsed(state.lapStart, state).font(.title2.weight(.semibold)).monospacedDigit()
+                            .foregroundStyle(accent)
+                    }
+                    .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    elapsed(state.restStart, state).font(.title2.weight(.semibold)).monospacedDigit()
-                        .multilineTextAlignment(.trailing).foregroundStyle(accent)
+                    Image(systemName: "stopwatch").font(.title3).foregroundStyle(accent)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    HStack {
-                        Text(state.exercise).lineLimit(1)
-                        Spacer()
-                        elapsed(state.exerciseStart, state).monospacedDigit().multilineTextAlignment(.trailing)
-                            .frame(maxWidth: 90, alignment: .trailing)
+                    HStack(spacing: 6) {
+                        Text("Total")
+                        elapsed(state.start, state).monospacedDigit()
+                        Spacer(minLength: 0)
                     }
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(dim)
+                    .padding(.leading, 4)
                 }
             } compactLeading: {
-                Image(systemName: "timer").foregroundStyle(accent)
+                Image(systemName: "stopwatch").foregroundStyle(accent)
             } compactTrailing: {
-                elapsed(state.restStart, state).monospacedDigit().multilineTextAlignment(.trailing)
+                elapsed(state.lapStart, state).monospacedDigit().multilineTextAlignment(.trailing)
                     .frame(maxWidth: 48).foregroundStyle(accent)
             } minimal: {
-                Image(systemName: "timer").foregroundStyle(accent)
+                elapsed(state.lapStart, state).font(.system(size: 11, weight: .semibold)).monospacedDigit()
+                    .multilineTextAlignment(.center).frame(maxWidth: 36).foregroundStyle(accent)
             }
         }
     }
@@ -54,29 +64,27 @@ private struct LockScreenView: View {
     let state: RestActivityAttributes.ContentState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Rest").font(.headline)
-                Spacer()
-                elapsed(state.restStart, state).font(.system(size: 34, weight: .semibold)).monospacedDigit()
-                    .multilineTextAlignment(.trailing).foregroundStyle(accent)
+        VStack(alignment: .leading, spacing: 2) {
+            lapLabel(state).font(.caption.weight(.semibold)).foregroundStyle(dim)
+            elapsed(state.lapStart, state).font(.system(size: 34, weight: .semibold)).monospacedDigit()
+                .foregroundStyle(accent)
+            HStack(spacing: 6) {
+                Text("Total")
+                elapsed(state.start, state).monospacedDigit()
+                Spacer(minLength: 0)
             }
-            HStack(alignment: .firstTextBaseline) {
-                Text(state.exercise).lineLimit(1)
-                Spacer()
-                elapsed(state.exerciseStart, state).monospacedDigit().multilineTextAlignment(.trailing)
-                    .frame(maxWidth: 110, alignment: .trailing)
-            }
-            .font(.subheadline).foregroundStyle(.secondary)
+            .font(.subheadline).foregroundStyle(dim)
+            .padding(.top, 4)
         }
         .foregroundStyle(.white)
         .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 #if DEBUG
 private let previewState = RestActivityAttributes.ContentState(
-    restStart: .now.addingTimeInterval(-75), exercise: "Bench Press (Medium Grip)", exerciseStart: .now.addingTimeInterval(-600))
+    start: .now.addingTimeInterval(-1500), lapStart: .now.addingTimeInterval(-75), lap: 3)
 
 #Preview("Lock screen", as: .content, using: RestActivityAttributes()) {
     RestLiveActivity()
@@ -85,6 +93,12 @@ private let previewState = RestActivityAttributes.ContentState(
 }
 
 #Preview("Island compact", as: .dynamicIsland(.compact), using: RestActivityAttributes()) {
+    RestLiveActivity()
+} contentStates: {
+    previewState
+}
+
+#Preview("Island minimal", as: .dynamicIsland(.minimal), using: RestActivityAttributes()) {
     RestLiveActivity()
 } contentStates: {
     previewState

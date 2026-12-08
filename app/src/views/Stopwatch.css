@@ -1,0 +1,16 @@
+/* Lap stopwatch (Stopwatch.jsx): bar fixed above the tab bar while running; .swspace keeps the last card clear. */
+.swspace { height: 72px; }
+.swbar { position: fixed; z-index: 6; left: 0; right: 0; bottom: calc(66px + var(--safe-b));
+  display: flex; align-items: center; gap: 8px; padding: 8px var(--pad);
+  background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 16px rgba(0, 0, 0, .35); }
+.swtimes { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 12px; padding: 4px 0; text-align: left;
+  font-variant-numeric: tabular-nums; white-space: nowrap; }
+.swlap { font-size: 26px; line-height: 32px; font-weight: 700; color: var(--accent); }
+.swlap small { margin-right: 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+.swtotal { font-family: var(--mono); font-size: 13px; font-weight: 300; color: var(--dim); }
+.swbar .btn { min-height: 44px; min-width: 76px; }
+
+.swsheet { padding-bottom: 16px; }
+.swlaps { list-style: none; margin: 8px var(--pad) 0; padding: 0; font-variant-numeric: tabular-nums; }
+.swlaps li { display: flex; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--line); font-size: 17px; }
+.swlaps li.cur { color: var(--accent); font-weight: 600; }

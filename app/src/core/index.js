@@ -8,4 +8,4 @@ export * from './edits.js';
 export * from './mesos.js';
 export * from './history.js';
 export * from './importer.js';
-export * from './timer.js';
+export * from './stopwatch.js';

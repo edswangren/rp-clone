@@ -37,8 +37,6 @@ export function clock(ms) {
   return h ? h + ':' + p(m) + ':' + p(s) : m + ':' + p(s);
 }
 
-/** Duration in whole minutes: '8 min' (at least 1). */
-export function minutes(ms) { return Math.max(1, Math.round(ms / 60e3)) + ' min'; }
 
 /** Hyphens that never break a line ("Glute-Focused" stays together). */
 export function nobreak(s) { return String(s).replace(/-/g, '‑'); }

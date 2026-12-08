@@ -1,7 +1,7 @@
 // Native shell for the web app in app/: a full-screen WKWebView over the bundled site (Web/), with the
 // app's state stored as JSON files in Documents (visible in Files > On My iPhone > Lift) instead of
 // WebView storage. tools/ios-install.sh fills Web/ (site + optional seed.json) before building.
-// Also: an optional data folder the user picks (FolderSync.swift) and the rest-timer Live Activity (RestTimer.swift).
+// Also: an optional data folder the user picks (FolderSync.swift) and the lap-stopwatch Live Activity (RestTimer.swift).
 
 import SwiftUI
 import UIKit
@@ -189,7 +189,7 @@ final class NativeStore: NSObject, WKScriptMessageHandler, WKNavigationDelegate,
         if let url = urls.first { folder.adopt(url) }
     }
 
-    /// After load: re-send the folder status (a change during page load could have been missed) and end rest
+    /// After load: re-send the folder status (a change during page load could have been missed) and end stopwatch
     /// timers left over from an earlier run (ActivityKit's list is not ready at the very start). Debug builds
     /// also run the JS in env LIFT_E2E_JS (simctl launch with SIMCTL_CHILD_LIFT_E2E_JS=...), so tests can drive
     /// the real UI and native bridge without tap automation; tools/sim.js wraps it and posts the result back as

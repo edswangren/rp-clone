@@ -12,7 +12,7 @@ loads `file://`, so there are no ES modules at runtime. Every layer has one job;
 |---|---|---|
 | `app/src/core/` | All logic: pure functions over plain JSON state (`state.js` documents the shape). One namespace: `import * as APP from '../core/index.js'`. | No DOM, no imports from lib/ui/views. Every new function gets a test in `core.test.js`. `model.js` is the only import of `model/progression.js`. |
 | `app/src/core/catalog.js` | The exercise catalog: `[name, muscle, equipment, load]`. | `modelEquipment()` maps it onto the model's `equipment`. |
-| `app/src/core/timer.js` | Rest timer and exercise durations, derived from logged sets' `at` times (`timerView`, `activeTimer`, `exerciseDurations`). | Takes `now` as a parameter; the 1 s tick lives in `views/RestTimer.jsx` only. A superset counts as one exercise. |
+| `app/src/core/stopwatch.js` | Manual lap stopwatch: `startStopwatch`, `lapStopwatch`, `stopwatchView`. | Takes `now` as a parameter. State `{start, laps}` lives in the meta store (`lib/stopwatch.js`), not in training data; nothing automatic starts, laps or resets it. The tick lives in `views/Stopwatch.jsx` only. |
 | `app/src/lib/store.js` | The one app state, persisted and undoable. `useAppState()` to read, `act(fn)` to change. | Change state **only** inside `act(s => APP.something(s, …))`. Return a string from `fn` to refuse (rolled back, shown as a toast). UI-only state (open sheet, toggles, drafts) stays in components. |
 | `app/src/lib/router.js` | Hash routes. | Build every link with `href.*`; add new routes there and in `views/App.jsx`. |
 | `app/src/lib/` (other) | `storage.js` (native bridge or localStorage), `format.js` (display helpers). | |
@@ -22,12 +22,13 @@ loads `file://`, so there are no ES modules at runtime. Every layer has one job;
 | `app/sw.js` | Offline cache for the web build. | The build stamps `VERSION` with a content hash: no manual bump. |
 | `ios/Lift/LiftApp.swift` | Native shell: WKWebView + file storage bridge `window.LiftNative`. | Web files are bundled into the app: web changes reach the phone only by reinstalling. |
 | `ios/Lift/FolderSync.swift` | The data folder: system folder picker, security-scoped bookmark, coordinated reads/writes of `<folder>/lift-data.json`. | Rule below (Data safety). No iCloud entitlement: works under free signing. |
-| `ios/Lift/RestTimer.swift`, `ios/LiftWidget/`, `ios/Shared/` | Rest timer Live Activity (lock screen + Dynamic Island) and keep-awake. `ios/Shared` compiles into both the app and the widget extension. | The widget counts up on its own; the app only starts, updates and ends it. |
+| `ios/Lift/RestTimer.swift`, `ios/LiftWidget/`, `ios/Shared/` | Stopwatch Live Activity (lock screen + Dynamic Island: lap number, lap and total count-ups) and keep-awake while it runs. `ios/Shared` compiles into both the app and the widget extension. | The widget counts up on its own; the app only starts, updates and ends it. |
 
-Bridge (`window.LiftNative`; JS wrappers in `lib/storage.js` and `lib/nativeTimer.js`, all no-ops on the web):
+Bridge (`window.LiftNative`; JS wrappers in `lib/storage.js` and `lib/stopwatch.js`, all no-ops on the web):
 - `get(k)` / `set(k, v)`: storage; `exportFile(name, text)`: share sheet.
-- `timer(t | null)`: `t = {restStart, exercise, exerciseStart}` (epoch ms) starts or updates the Live Activity and keeps the
-  screen awake; `null` ends both. `lib/nativeTimer.js` sends it when `activeTimer()` changes.
+- `timer(t | null)`: `t = {start, lapStart, lap}` (epoch ms; `lap` = current lap number from 1) starts or updates the
+  Live Activity and keeps the screen awake; `null` (stopwatch reset) ends both. `lib/stopwatch.js` sends it whenever
+  the stopwatch starts, laps or resets.
 - `pickFolder()`, `forgetFolder()`; `storage = {folder, lastSync, error}`, refreshed with a `liftstorage` event on `window`.
 
 Patterns:

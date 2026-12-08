@@ -3,7 +3,7 @@
 // resets on navigation.
 import { useEffect } from 'preact/hooks';
 import { useAppState } from '../lib/store.js';
-import { startNativeTimerSync } from '../lib/nativeTimer.js';
+import { startNativeTimerSync } from '../lib/stopwatch.js';
 import { href, useRoute } from '../lib/router.js';
 import { Icon } from '../ui/icons.jsx';
 import { SheetHost, closeSheet } from '../ui/Sheet.jsx';

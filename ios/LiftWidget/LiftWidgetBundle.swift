@@ -1,4 +1,4 @@
-// Widget extension: only the rest-timer Live Activity (lock screen + Dynamic Island).
+// Widget extension: only the lap-stopwatch Live Activity (lock screen + Dynamic Island).
 
 import SwiftUI
 import WidgetKit
