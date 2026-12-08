@@ -90,7 +90,7 @@ export function Day({ mesoId, week, day }) {
         <div class="banner">Some accumulation days are not finished yet. Finish or skip them before the deload.</div>
       )}
       {APP.muscleRuns(v.exercises).map((g) => (
-        <section class={'mgroup' + (g.muscle ? ' tagged' : '')} key={g.exercises[0].index}>
+        <section class={'mgroup' + (g.muscle ? ' tagged' : '') + (g.exercises[0].superset ? ' ssjoin' : '')} key={g.exercises[0].index}>
           {g.muscle && <div class="muscletag">{g.muscle}</div>}
           {g.exercises.map((e) => <ExerciseCard key={e.index} at={at} view={v} ex={e} next={next} />)}
         </section>

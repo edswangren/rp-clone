@@ -650,3 +650,34 @@ test('dayDates / lastDone: real dates from set times, spanning days, fallback to
   assert.equal('at' in m.days['3|1'].exercises[0].sets[0], false);
   assert.equal(APP.daysBetween('2026-03-05', '2026-03-14'), 9);
 });
+
+test('supersets: link with next, carry to later weeks and new mesos, unlink on move/remove/insert', () => {
+  const s = APP.emptyState();
+  const m = APP.newBlankMeso(s, { name: 'SS', microRirs: '328', dayLabels: ['A'] });
+  ['Barbell Upright Row', 'Pullup (Normal Grip)', 'Dumbbell Curl (Incline)', 'Bench Press (Medium Grip)'].forEach((n) => APP.addExercise(s, m.id, 1, 1, n));
+  const r = (ex) => ({ mesoId: m.id, week: 1, day: 1, ex });
+  const flags = (w = 1) => APP.dayView(s, m.id, w, 1).exercises.map((e) => (e.superset ? 'S' : '-') + (e.supersetNext ? 'n' : '-'));
+  assert.equal(APP.setSuperset(s, r(3), true), 'No exercise below to superset with.');
+  APP.setSuperset(s, r(0), true);
+  APP.setSuperset(s, r(1), true);
+  assert.deepEqual(flags(), ['-n', 'Sn', 'S-', '--']);
+  // later (untouched) weeks and a new meso keep the chain
+  assert.deepEqual(flags(2), ['-n', 'Sn', 'S-', '--']);
+  const m2 = APP.newMesoFrom(s, m.id, { seedWeek: 1 });
+  assert.deepEqual(APP.dayView(s, m2.id, 1, 1).exercises.map((e) => e.superset), [false, true, true, false]);
+  // removing the middle closes the chain; removing the first frees its partner
+  const c = APP.clone(s);
+  APP.removeExercise(c, r(1));
+  assert.deepEqual(APP.dayView(c, m.id, 1, 1).exercises.map((e) => e.superset), [false, true, false]);
+  APP.removeExercise(c, r(0));
+  assert.deepEqual(APP.dayView(c, m.id, 1, 1).exercises.map((e) => e.superset), [false, false]);
+  // moving an exercise takes it out of its superset
+  APP.moveExercise(s, r(1), 1);
+  assert.deepEqual(flags(), ['--', '--', '--', '--']);
+  APP.setSuperset(s, r(0), true);
+  APP.addExercise(s, m.id, 1, 1, 'Dumbbell Lateral Raise', 1);
+  assert.deepEqual(flags(), ['--', '--', '--', '--', '--']);
+  APP.setSuperset(s, r(0), true);
+  APP.setSuperset(s, r(0), false);
+  assert.deepEqual(flags()[0], '--');
+});

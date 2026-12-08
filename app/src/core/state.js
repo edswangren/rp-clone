@@ -10,12 +10,13 @@
 //   mesos: [{
 //     id, name, microRirs: '32108', daysPerWeek, dayLabels: string[], createdAt,
 //     sourceMesoId: string|null, seedWeek: number|null, seedOffset: number,
-//     plan: [[{name, note}]],                week-1 exercise list per day (index = day - 1)
+//     plan: [[{name, note, superset?}]],     week-1 exercise list per day (index = day - 1)
 //     days: { 'week|day': Day },            only days the user has touched ("materialized")
 //     endedAt: 'YYYY-MM-DD'|null,            set when the meso was ended early (or finished in RP)
 //   }],
 // }
-// Day = { bodyweight: number|null, date: 'YYYY-MM-DD'|null, exercises: [{name, note, sets: [Set]}] }
+// Day = { bodyweight: number|null, date: 'YYYY-MM-DD'|null, exercises: [{name, note, superset?, sets: [Set]}] }
+//   superset: true = done as a superset with the exercise above it (chains of 3+ allowed).
 // Set = { status: 'ready'|'complete'|'skipped', weight: number|null, reps: number|null, at?: ISO time }
 //   ready: weight/reps are the user's edits (null = use the target); complete: what was done, `at` when
 //   it was logged (older data may lack it: fall back to day.date). A day may span several dates.

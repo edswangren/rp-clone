@@ -4,13 +4,20 @@ import RP from './model.js';
 import { DEFAULT_SETS, DEFAULT_SEED_OFFSET, REP_CAP, DUMBBELL_STEP, dayKey, getMeso, localDate, weekCount, isDeloadWeek, rirDigit } from './state.js';
 import { exerciseInfo, modelEquipment, equipmentLabel } from './exercises.js';
 
-/** Exercise list ({name, note}) for a day: touched day, else latest earlier touched week, else plan. */
+/** {name, note, superset?} of an exercise: what carries from one week (or meso) to the next. */
+export function slotOf(e) {
+  const o = { name: e.name, note: e.note || '' };
+  if (e.superset) o.superset = true;
+  return o;
+}
+
+/** Exercise list ({name, note, superset?}) for a day: touched day, else latest earlier touched week, else plan. */
 export function exerciseList(meso, week, day) {
   for (let w = week; w >= 1; w--) {
     const d = meso.days[dayKey(w, day)];
-    if (d) return d.exercises.map((e) => ({ name: e.name, note: e.note || '' }));
+    if (d) return d.exercises.map(slotOf);
   }
-  return (meso.plan[day - 1] || []).map((e) => ({ name: e.name, note: e.note || '' }));
+  return (meso.plan[day - 1] || []).map(slotOf);
 }
 
 /** Set records for one slot (day + exercise) across this meso's touched days, as the model wants them. */
@@ -94,7 +101,7 @@ export function ensureDay(state, mesoId, week, day) {
   const d = { bodyweight: state.bodyweight, date: null, exercises: [] };
   exerciseList(meso, week, day).forEach((e) => {
     const n = prescribe(state, meso, week, day, e.name, null).sets.length;
-    d.exercises.push({ name: e.name, note: e.note, sets: readySets(n) });
+    d.exercises.push({ ...e, sets: readySets(n) });
   });
   meso.days[key] = d;
   return d;
@@ -162,8 +169,10 @@ export function dayView(state, mesoId, week, day) {
     const sets = stored ? e.sets : readySets(out.sets.length);
     const bodyweightEx = modelEquipment(e.name) === 'bodyweight';
     const info = exerciseInfo(e.name);
+    const next = list[ei + 1];
     return {
       index: ei, name: e.name, note: e.note || '', mode: out.mode, bodyweight: bodyweightEx,
+      superset: ei > 0 && !!e.superset, supersetNext: !!(next && next.superset),
       muscle: info ? info.muscle : null, equipment: equipmentLabel(e.name),
       sets: sets.map((s, si) => {
         const t = out.sets[si] || null;

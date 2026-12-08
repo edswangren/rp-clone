@@ -113,7 +113,9 @@ export function addExercise(state, mesoId, week, day, name, at) {
   if (!name) return 'Pick an exercise.';
   const d = ensureDay(state, mesoId, week, day);
   const e = { name, note: '', sets: readySets(defaultSetCount(state, mesoId, week, day, name)) };
-  d.exercises.splice(at == null ? d.exercises.length : at, 0, e);
+  const i = at == null ? d.exercises.length : at;
+  d.exercises.splice(i, 0, e);
+  unlink(d.exercises[i + 1]);
   addToLibrary(state, name);
   return null;
 }
@@ -131,18 +133,34 @@ export function replaceExercise(state, ref, name) {
   return null;
 }
 
+/** Remove an exercise. The middle of a superset chain closes up; the first one's partner stands alone. */
 export function removeExercise(state, ref) {
-  ensureDay(state, ref.mesoId, ref.week, ref.day).exercises.splice(ref.ex, 1);
+  const list = ensureDay(state, ref.mesoId, ref.week, ref.day).exercises;
+  const [e] = list.splice(ref.ex, 1);
+  unlink(list[ref.ex], !e.superset);
   return state;
 }
 
+function unlink(e, yes = true) { if (e && yes) delete e.superset; }
+
+/** Move an exercise up (dir -1) or down (+1). A moved exercise leaves its superset. */
 export function moveExercise(state, ref, dir) {
   const list = ensureDay(state, ref.mesoId, ref.week, ref.day).exercises;
   const to = ref.ex + dir;
   if (to < 0 || to >= list.length) return state;
+  unlink(list[ref.ex]); unlink(list[ref.ex + 1]);
   const [e] = list.splice(ref.ex, 1);
   list.splice(to, 0, e);
+  unlink(list[to + 1]);
   return state;
+}
+
+/** Link exercise ref.ex with the next one as a superset (on), or unlink them. */
+export function setSuperset(state, ref, on) {
+  const next = ensureDay(state, ref.mesoId, ref.week, ref.day).exercises[ref.ex + 1];
+  if (!next) return 'No exercise below to superset with.';
+  if (on) next.superset = true; else unlink(next);
+  return null;
 }
 
 export function setNote(state, ref, text) {

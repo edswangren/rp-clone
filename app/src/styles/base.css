@@ -11,7 +11,7 @@
   --bg: #131416; --card: #252627; --raise: #2e2f31; --line: rgba(244, 246, 248, .1); --field: #131416;
   --text: #f3f5f7; --dim: rgba(243, 245, 247, .55); --faint: rgba(243, 245, 247, .3);
   --accent: #10b981; --accent-fill: #0e7a57; --accent-soft: rgba(16, 185, 129, .22);
-  --warn: #e0b341; --bad: #ef6461; --badge: #3b4580; --note: #6b5a2a;
+  --warn: #e0b341; --bad: #ef6461; --badge: #3b4580; --note: #6b5a2a; --ss: #8b93ff;
   --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
   --pad: 16px;
 }

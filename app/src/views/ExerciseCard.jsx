@@ -1,4 +1,5 @@
 // One exercise on the day screen, inside its muscle group's card (Day.jsx): name (opens its history), equipment or bodyweight, note, the set table and the exercise menu.
+// Exercises in a superset carry a colored bar on the left; the first one is tagged SUPERSET.
 // The REPS column head has an info button that explains this week's rep targets.
 import * as APP from '../core/index.js';
 import { act, getState } from '../lib/store.js';
@@ -29,6 +30,9 @@ function exerciseMenu(ref, count) {
       fn: () => prompt('Note (shows on this exercise from now on)', e.note, (v) => act((st) => { APP.setNote(st, ref, v); })) },
     { label: 'History', fn: () => showHistory(e.name) },
     { label: 'Add set', fn: () => act((st) => { APP.addSet(st, { ...ref, set: null }); }) },
+    ref.ex < count - 1 && (e.supersetNext
+      ? { label: 'Unlink superset with next', fn: () => act((st) => APP.setSuperset(st, ref, false)) }
+      : { label: 'Superset with next', fn: () => act((st) => APP.setSuperset(st, ref, true)) }),
     { label: 'Skip remaining sets', fn: () => act((st) => { APP.skipRest(st, ref); }) },
     { label: 'Replace exercise', disabled: logged,
       fn: () => pickExercise('Replace ' + e.name, (n) => act((st) => APP.replaceExercise(st, ref, n))) },
@@ -36,14 +40,14 @@ function exerciseMenu(ref, count) {
     { label: 'Move down', disabled: ref.ex === count - 1, fn: () => act((st) => { APP.moveExercise(st, ref, 1); }) },
     { label: 'Remove exercise', danger: true,
       fn: () => act((st) => { APP.removeExercise(st, ref); }, { undoToast: 'Exercise removed.' }) },
-  ]);
+  ].filter(Boolean));
 }
 
 /** at: {mesoId, week, day}; view: the dayView; ex: one of its exercises; next: 'ex:set' of the next set. */
 export function ExerciseCard({ at, view, ex, next }) {
   const ref = { ...at, ex: ex.index };
   return (
-    <div class="ex">
+    <div class={'ex' + (ex.superset || ex.supersetNext ? ' ss' : '')}>
       <div class="exhead">
         <button class="exname" onClick={() => showHistory(ex.name)}>{nobreak(ex.name)}</button>
         <button class="icon" aria-label="History" onClick={() => showHistory(ex.name)}><Icon name="history" /></button>
@@ -55,6 +59,7 @@ export function ExerciseCard({ at, view, ex, next }) {
         {ex.bodyweight
           ? <>Bodyweight @ <button onClick={() => editBodyweight(at)}>{view.bodyweight != null ? fmt(view.bodyweight) + ' lb' : 'set'}</button></>
           : ex.equipment}
+        {ex.supersetNext && !ex.superset && <span class="sstag">Superset</span>}
         {ex.mode === 'none' && ex.sets.length ? ' • no target yet: pick a weight' : ''}
       </div>
       {ex.note && <div class="note">{ex.note}</div>}

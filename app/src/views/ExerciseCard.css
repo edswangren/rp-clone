@@ -9,6 +9,10 @@
 /* Exercise (ExerciseCard.jsx): top padding 16, bottom 8 + the last row's 10 (DESIGN.md). */
 .ex { padding: 16px 0 8px; }
 .ex + .ex { border-top: 1px solid var(--bg); }
+/* superset: a bar down the left of every linked exercise (Day.css joins it across the gap between cards) */
+.ex.ss { box-shadow: inset 3px 0 0 var(--ss); }
+.sstag { display: inline-block; margin-left: 8px; padding: 0 5px; border-radius: 3px; background: rgba(139, 147, 255, .18);
+  color: #c3c8ff; font-size: 11px; line-height: 16px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; vertical-align: 1px; }
 
 .exhead { display: flex; align-items: flex-start; gap: 16px; padding: 0 var(--pad); }
 .exname { flex: 1; min-width: 0; text-align: left; font-size: 18px; line-height: 22px; font-weight: 700; }

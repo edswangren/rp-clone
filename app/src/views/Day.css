@@ -2,3 +2,6 @@
    styles/base.css; cards in ExerciseCard.css. */
 .addex { display: block; width: calc(100% - 2 * var(--pad)); margin: 16px auto 0; padding: 12px; border: 1px dashed rgba(244, 246, 248, .2);
   border-radius: 4px; color: var(--dim); font-size: 15px; }
+/* a superset that continues from the card above: carry its left bar across the gap */
+.mgroup.ssjoin::before { content: ''; position: absolute; left: 0; bottom: 100%; width: 3px; height: 12px; background: var(--ss); }
+.mgroup.tagged.ssjoin::before { height: 24px; }
