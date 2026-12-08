@@ -1,7 +1,7 @@
 // Day structure and the view models the screens render: what a day contains, the model's targets for
 // it, progress through a meso.
 import RP from './model.js';
-import { DEFAULT_SETS, DEFAULT_SEED_OFFSET, REP_CAP, DUMBBELL_STEP, dayKey, getMeso, weekCount, isDeloadWeek, rirDigit } from './state.js';
+import { DEFAULT_SETS, DEFAULT_SEED_OFFSET, REP_CAP, DUMBBELL_STEP, dayKey, getMeso, localDate, weekCount, isDeloadWeek, rirDigit } from './state.js';
 import { exerciseInfo, modelEquipment, equipmentLabel } from './exercises.js';
 
 /** Exercise list ({name, note}) for a day: touched day, else latest earlier touched week, else plan. */
@@ -184,7 +184,7 @@ export function dayView(state, mesoId, week, day) {
   return {
     mesoId, mesoName: meso.name, week, day, label: meso.dayLabels[day - 1] || ('Day ' + day),
     rir: deload ? null : rir, isDeload: deload, phase: weekPhase(meso, week), touched: !!stored,
-    date: stored ? stored.date : null, bodyweight: bw, finished: isDayFinished(meso, week, day), exercises,
+    date: stored ? stored.date : null, dates: dayDates(meso, week, day), lastDone: lastDone(meso, week, day), bodyweight: bw, finished: isDayFinished(meso, week, day), exercises,
     weeks: weekCount(meso), daysPerWeek: meso.daysPerWeek,
     accumulationDone: accumulationDone(meso),
     counts: {
@@ -193,6 +193,25 @@ export function dayView(state, mesoId, week, day) {
       skipped: all.filter((s) => s.status === 'skipped').length,
     },
   };
+}
+
+/** Distinct local dates (ascending) on which a day's sets were logged; day.date when no set has a time. */
+export function dayDates(meso, week, day) {
+  const d = meso.days[dayKey(week, day)];
+  if (!d) return [];
+  const out = new Set();
+  d.exercises.forEach((e) => e.sets.forEach((s) => { if (s.status === 'complete' && s.at) out.add(localDate(s.at)); }));
+  if (!out.size && d.date) out.add(d.date);
+  return Array.from(out).sort();
+}
+
+/** When this day number was last done in an earlier week of the meso: {week, date} (its last date), or null. */
+export function lastDone(meso, week, day) {
+  for (let w = week - 1; w >= 1; w--) {
+    const ds = dayDates(meso, w, day);
+    if (ds.length) return { week: w, date: ds[ds.length - 1] };
+  }
+  return null;
 }
 
 export function isDayFinished(meso, week, day) {
@@ -238,7 +257,7 @@ export function gridView(meso) {
     for (let d = 1; d <= meso.daysPerWeek; d++) {
       let st = isDayFinished(meso, w, d) ? 'done' : isDayStarted(meso, w, d) ? 'started' : 'todo';
       if (cur && cur.week === w && cur.day === d) st = st === 'started' ? 'current started' : 'current';
-      days.push({ day: d, label: meso.dayLabels[d - 1] || ('Day ' + d), status: st });
+      days.push({ day: d, label: meso.dayLabels[d - 1] || ('Day ' + d), status: st, dates: dayDates(meso, w, d) });
     }
     weeks.push({ week: w, rir: rirDigit(meso, w), isDeload: isDeloadWeek(meso, w), days });
   }

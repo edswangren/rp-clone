@@ -11,6 +11,15 @@ export function longDate(s) {
   return p ? MONTHS[+p[2] - 1] + ' ' + +p[3] + ', ' + p[1] : '';
 }
 
+/** 'YYYY-MM-DD' -> 'Dec 5' ('' when not a date). */
+export function shortDate(s) {
+  const p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+  return p ? MONTHS[+p[2] - 1] + ' ' + +p[3] : '';
+}
+
+/** Days ago in words: 'today', 'yesterday', '9 days ago'. */
+export function ago(days) { return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago'; }
+
 /** Hyphens that never break a line ("Glute-Focused" stays together). */
 export function nobreak(s) { return String(s).replace(/-/g, '‑'); }
 

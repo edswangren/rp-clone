@@ -41,17 +41,18 @@ export function setReps(state, ref, value) {
   return state;
 }
 
-/** Log a set with the shown weight and reps (entered, else target). Returns an error string or null. */
-export function logSet(state, ref) {
+/** Log a set with the shown weight and reps (entered, else target), stamped with the time. Returns an error
+ * string or null. */
+export function logSet(state, ref, now = new Date()) {
   const v = dayView(state, ref.mesoId, ref.week, ref.day).exercises[ref.ex].sets[ref.set];
   const weight = v.weight != null ? v.weight : v.shownWeight;
   const reps = v.reps != null ? v.reps : v.repsTarget;
   if (weight == null) return 'Enter a weight first.';
   if (reps == null || reps <= 0) return 'Enter reps first.';
   const s = storedSet(state, ref);
-  s.status = 'complete'; s.weight = weight; s.reps = reps;
+  s.status = 'complete'; s.weight = weight; s.reps = reps; s.at = now.toISOString();
   const d = getMeso(state, ref.mesoId).days[dayKey(ref.week, ref.day)];
-  if (!d.date) d.date = today();
+  if (!d.date) d.date = today(now);
   return null;
 }
 
@@ -60,13 +61,14 @@ export function unlogSet(state, ref) {
   const s = storedSet(state, ref);
   if (s.status === 'skipped') { s.weight = null; s.reps = null; }
   s.status = 'ready';
+  delete s.at;
   return state;
 }
 
 /** Log a ready set, or undo a logged/skipped one. Returns an error string or null. */
-export function toggleSet(state, ref) {
+export function toggleSet(state, ref, now) {
   const s = storedSet(state, ref);
-  if (s.status === 'ready') return logSet(state, ref);
+  if (s.status === 'ready') return logSet(state, ref, now);
   unlogSet(state, ref);
   return null;
 }
@@ -74,6 +76,7 @@ export function toggleSet(state, ref) {
 export function skipSet(state, ref) {
   const s = storedSet(state, ref);
   s.status = 'skipped'; s.weight = null; s.reps = null;
+  delete s.at;
   return state;
 }
 

@@ -1,7 +1,10 @@
 // The weeks × days dropdown under the day screen's top bar. Week columns (number + RIR, "DL" for the
 // deload), one link per day: done / started / current (the next day to do, dotted) / here (this screen).
+// A started or done day shows the real date it was done ("Dec 4", "+" when it spans several dates);
+// others show their day number.
 import * as APP from '../core/index.js';
 import { href } from '../lib/router.js';
+import { shortDate } from '../lib/format.js';
 import './Calendar.css';
 
 export function Calendar({ meso, week, day }) {
@@ -14,7 +17,7 @@ export function Calendar({ meso, week, day }) {
       const cls = c.status + (w.week === week && c.day === day ? ' here' : '');
       rows.push(
         <a class={cls} style={{ gridRow: d + 1 }} href={href.day(meso.id, w.week, c.day)}>
-          {(meso.dayLabels[d] || 'D' + (d + 1)).slice(0, 3)}
+          {c.dates.length ? <span class="date">{shortDate(c.dates[0])}{c.dates.length > 1 && <sup>+</sup>}</span> : 'Day ' + (d + 1)}
         </a>,
       );
     });

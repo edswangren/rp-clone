@@ -253,10 +253,11 @@ test('repsForWeight: deload rule, blank targets, no source', () => {
 
 test('logSet: uses shown values, requires weight and reps, stamps the date; unlog keeps values', () => {
   const s = state();
-  assert.equal(APP.logSet(s, ref(3, 1, 0, 0)), null);
+  const now = new Date(2026, 2, 5, 18, 30);
+  assert.equal(APP.logSet(s, ref(3, 1, 0, 0), now), null);
   let set = APP.getMeso(s, 'cur').days['3|1'].exercises[0].sets[0];
-  assert.deepEqual(set, { status: 'complete', weight: 220, reps: 8 });
-  assert.equal(APP.getMeso(s, 'cur').days['3|1'].date, APP.today());
+  assert.deepEqual(set, { status: 'complete', weight: 220, reps: 8, at: now.toISOString() });
+  assert.equal(APP.getMeso(s, 'cur').days['3|1'].date, '2026-03-05');
   APP.setReps(s, ref(3, 1, 0, 1), '9');
   APP.logSet(s, ref(3, 1, 0, 1));
   assert.equal(APP.getMeso(s, 'cur').days['3|1'].exercises[0].sets[1].reps, 9);
@@ -625,4 +626,27 @@ test('appIncrement and the rep cap: loaded lifts move up a weight instead of pas
   const v = APP.dayView(s, m.id, 2, 1);
   assert.deepEqual(v.exercises.map((e) => [e.sets[0].shownWeight, e.sets[0].placeholder]),
     [[20, '2 RIR'], [25, '6'], [50, '12']]);
+});
+
+test('dayDates / lastDone: real dates from set times, spanning days, fallback to the day date', () => {
+  const s = state();
+  const m = APP.getMeso(s, 'cur');
+  assert.deepEqual(APP.dayDates(m, 1, 1), [APP.localDate('2026-01-01T12:00:00Z')]);
+  assert.deepEqual(APP.dayDates(m, 3, 1), []);
+  assert.equal(APP.lastDone(m, 1, 1), null);
+  assert.deepEqual(APP.lastDone(m, 3, 1), { week: 2, date: APP.localDate('2026-01-02T12:00:00Z') });
+  APP.logSet(s, ref(3, 1, 0, 0), new Date(2026, 2, 5, 23, 0));
+  APP.logSet(s, ref(3, 1, 0, 1), new Date(2026, 2, 6, 9, 0));
+  assert.deepEqual(APP.dayDates(m, 3, 1), ['2026-03-05', '2026-03-06']);
+  assert.deepEqual(APP.gridView(m).weeks[2].days[0].dates, ['2026-03-05', '2026-03-06']);
+  const v = APP.dayView(s, 'cur', 3, 1);
+  assert.deepEqual([v.dates.length, v.lastDone.week], [2, 2]);
+  // older data without set times: the day's date
+  m.days['3|1'].exercises[0].sets.forEach((x) => { delete x.at; });
+  assert.deepEqual(APP.dayDates(m, 3, 1), ['2026-03-05']);
+  // unlog and skip clear the time
+  APP.logSet(s, ref(3, 1, 0, 0), new Date(2026, 2, 7));
+  APP.unlogSet(s, ref(3, 1, 0, 0));
+  assert.equal('at' in m.days['3|1'].exercises[0].sets[0], false);
+  assert.equal(APP.daysBetween('2026-03-05', '2026-03-14'), 9);
 });

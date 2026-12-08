@@ -16,8 +16,9 @@
 //   }],
 // }
 // Day = { bodyweight: number|null, date: 'YYYY-MM-DD'|null, exercises: [{name, note, sets: [Set]}] }
-// Set = { status: 'ready'|'complete'|'skipped', weight: number|null, reps: number|null }
-//   ready: weight/reps are the user's edits (null = use the target); complete: what was done.
+// Set = { status: 'ready'|'complete'|'skipped', weight: number|null, reps: number|null, at?: ISO time }
+//   ready: weight/reps are the user's edits (null = use the target); complete: what was done, `at` when
+//   it was logged (older data may lack it: fall back to day.date). A day may span several dates.
 //
 // A day the user has not touched is derived: its exercise list comes from the same day of the latest
 // earlier touched week (else the meso's plan), and its sets from the model's defaults (days.js).
@@ -44,6 +45,12 @@ export function today(d = new Date()) {
   const p = (n) => (n < 10 ? '0' : '') + n;
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
 }
+
+/** Local date ('YYYY-MM-DD') of an ISO time. */
+export function localDate(iso) { return today(new Date(iso)); }
+
+/** Whole days from date a to date b ('YYYY-MM-DD'). */
+export function daysBetween(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5); }
 
 export function getMeso(state, id) {
   return state.mesos.find((m) => m.id === id) || null;
