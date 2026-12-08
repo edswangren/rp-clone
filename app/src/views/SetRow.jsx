@@ -33,6 +33,13 @@ function commit(e, shown, apply) {
 
 function blurOnEnter(e) { if (e.key === 'Enter') e.currentTarget.blur(); }
 
+/** Log or unlog a set; logging a weight far from the target says so, with Undo. */
+function toggle(ref) {
+  const ex = APP.dayView(getState(), ref.mesoId, ref.week, ref.day).exercises[ref.ex];
+  const warn = APP.weightWarning(ex, ex.sets[ref.set]);
+  act((st) => APP.toggleSet(st, ref), warn ? { undoToast: warn } : {});
+}
+
 /** setRef: {mesoId, week, day, ex, set}; s: the dayView set; isNext: the first set still to do. */
 export function SetRow({ setRef, s, isNext }) {
   const skipped = s.status === 'skipped';
@@ -54,7 +61,7 @@ export function SetRow({ setRef, s, isNext }) {
       </div>
       <span class="trend">{s.trend && <Icon name={TREND_ICON[s.trend]} />}</span>
       <button class={'log ' + s.status + (isNext ? ' next' : '')} aria-label="Log set"
-        onClick={() => act((st) => APP.toggleSet(st, setRef))}>
+        onClick={() => toggle(setRef)}>
         <span class="box">{s.status === 'complete' && <Icon name="check" />}</span>
       </button>
     </div>

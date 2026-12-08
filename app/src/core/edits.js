@@ -56,6 +56,21 @@ export function logSet(state, ref, now = new Date()) {
   return null;
 }
 
+/** How far (fraction) a logged weight may be from the target before logging warns. */
+export const WEIGHT_WARN_FRAC = 0.15;
+
+/**
+ * A warning when logging this set would record a weight far from its target (likely a typo), else null.
+ * ex, set: from dayView. Bodyweight exercises and sets without a target weight never warn.
+ */
+export function weightWarning(ex, set) {
+  const target = set.target.weight;
+  const w = set.weight != null ? set.weight : set.shownWeight;
+  if (ex.bodyweight || set.status !== 'ready' || !target || w == null) return null;
+  if (Math.abs(w - target) / target <= WEIGHT_WARN_FRAC) return null;
+  return 'Logged ' + w + ' lb; target was ' + target + ' lb.';
+}
+
 /** Undo a log or skip: the set is ready again; logged values stay as edits. */
 export function unlogSet(state, ref) {
   const s = storedSet(state, ref);

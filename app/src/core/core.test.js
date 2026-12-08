@@ -729,3 +729,15 @@ test('exerciseDurations: a long break restarts the clock; untimed or single inst
   const d = { exercises: [ex('A', [c(t0)]), ex('B', [c(t0 + 3600e3), c(t0 + 3720e3)]), ex('C', [{ status: 'complete', weight: 1, reps: 1 }])] };
   assert.deepEqual(APP.exerciseDurations(d), [null, 120e3, null]);
 });
+
+test('weightWarning: only a weight more than 15% from the target, on ready loaded sets', () => {
+  const set = (weight, target, status = 'ready') => ({ status, weight, shownWeight: weight == null ? target : weight, target: { weight: target } });
+  const loaded = { bodyweight: false };
+  assert.equal(APP.weightWarning(loaded, set(185, 165)), null);
+  assert.equal(APP.weightWarning(loaded, set(198, 165)), 'Logged 198 lb; target was 165 lb.');
+  assert.equal(APP.weightWarning(loaded, set(100, 165)), 'Logged 100 lb; target was 165 lb.');
+  assert.equal(APP.weightWarning(loaded, set(null, 165)), null);
+  assert.equal(APP.weightWarning(loaded, set(300, null)), null);
+  assert.equal(APP.weightWarning(loaded, set(300, 165, 'complete')), null);
+  assert.equal(APP.weightWarning({ bodyweight: true }, set(300, 165)), null);
+});
