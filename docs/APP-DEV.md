@@ -58,10 +58,10 @@ Patterns:
      - `text(sel)`.
    - Use `box` to **measure** against the specs in DESIGN.md rather than eyeballing. Use `tap` plus a relaunch to E2E-test persistence (state is written to `Documents/lift-data.json`).
    - Get the current meso id in JS with `JSON.parse(LiftNative.get("rpclone.state.v1")).currentMesoId`.
-   - Screenshots are 1206×2622. Downscale them before reading (`python3 -c "from PIL import Image; ..."`).
+   - Screenshots are 1206×2622. Downscale them before reading (`sips -Z 900 in.png --out out.png`).
 4. **Compare** against `research/sources/rp-screens/` (side-by-side image grids help).
 5. **Commit** (tests pass, no personal data) and push. Pages redeploys the web app.
-6. **Phone:** `npm run phone`. It first copies the phone's `lift-data.json` to `data/raw/phone-backups/`, and refuses to install if that copy fails. The phone must be plugged in and **unlocked**; if it is locked, ask the user to unlock it (don't work around it).
+6. **Phone:** `npm run phone`. It first copies the phone's `lift-data.json` to `data/raw/phone-backups/`, and refuses to install if that copy fails. The phone must be **unlocked** and either plugged in or on the same Wi-Fi as the Mac (a paired phone installs over the network; `xcrun devicectl list devices` shows it as "available (paired)"); if it is locked, ask the user to unlock it (don't work around it).
 
 ## Data safety
 
