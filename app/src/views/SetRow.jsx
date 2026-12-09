@@ -2,11 +2,12 @@
 // Fields commit on change (blur or Enter); main.jsx blurs a focused field before any tap's handler runs,
 // so tapping the log box right after typing logs the typed value.
 import * as APP from '../core/index.js';
-import { act, getState } from '../lib/store.js';
+import { act, getMeta, getState } from '../lib/store.js';
 import { fmt } from '../lib/format.js';
 import { Icon, TREND_ICON } from '../ui/icons.jsx';
 import { menu } from '../ui/sheets.jsx';
 import { toast } from '../ui/toast.js';
+import { confetti } from '../ui/confetti.js';
 import './SetRow.css';
 
 function setMenu(ref) {
@@ -34,10 +35,20 @@ function commit(e, shown, apply) {
 function blurOnEnter(e) { if (e.key === 'Enter') e.currentTarget.blur(); }
 
 /** Log or unlog a set; logging a weight far from the target says so, with Undo. */
-function toggle(ref) {
+function toggle(ref, e) {
   const ex = APP.dayView(getState(), ref.mesoId, ref.week, ref.day).exercises[ref.ex];
   const warn = APP.weightWarning(ex, ex.sets[ref.set]);
   act((st) => APP.toggleSet(st, ref), warn ? { undoToast: warn } : {});
+  // Confetti (Settings, off by default) when the set is now logged.
+  if (!getMeta().confetti) return;
+  const now = APP.dayView(getState(), ref.mesoId, ref.week, ref.day).exercises[ref.ex].sets[ref.set];
+  if (now && now.status === 'complete') {
+    const box = e.currentTarget.querySelector('.box');
+    const r = box.getBoundingClientRect();
+    confetti(r.left + r.width / 2, r.top + r.height / 2);
+    box.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.4)' }, { transform: 'scale(1)' }],
+      { duration: 420, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
+  }
 }
 
 /** setRef: {mesoId, week, day, ex, set}; s: the dayView set; isNext: the first set still to do. */
@@ -61,7 +72,7 @@ export function SetRow({ setRef, s, isNext }) {
       </div>
       <span class="trend">{s.trend && <Icon name={TREND_ICON[s.trend]} />}</span>
       <button class={'log ' + s.status + (isNext ? ' next' : '')} aria-label="Log set"
-        onClick={() => toggle(setRef)}>
+        onClick={(e) => toggle(setRef, e)}>
         <span class="box">{s.status === 'complete' && <Icon name="check" />}</span>
       </button>
     </div>

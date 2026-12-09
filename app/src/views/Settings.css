@@ -1,4 +1,9 @@
-/* Settings (Settings.jsx): the library link row, the data folder row. */
+/* Settings (Settings.jsx): the library link row, the data folder row, the confetti switch. */
+.switch { width: 51px; height: 31px; border-radius: 16px; background: var(--raise); flex: none; position: relative; transition: background .2s; }
+.switch span { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: var(--text);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .35); transition: transform .2s cubic-bezier(.3, 1.3, .5, 1); }
+.switch.on { background: var(--accent); }
+.switch.on span { transform: translateX(20px); }
 .item .sub.bad { color: var(--bad); }
 .item .btns { display: flex; gap: 8px; flex: none; }
 .item.link { text-decoration: none; }

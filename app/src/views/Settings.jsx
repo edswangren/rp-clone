@@ -90,6 +90,14 @@ export function Settings() {
           <label class="btn">Import<input type="file" accept=".json,application/json" hidden onChange={importBackup} /></label>
         </div>
       </div>
+      <h2>Workout</h2>
+      <div class="list">
+        <div class="item">
+          <div class="grow">Confetti<div class="sub">Celebrate each logged set.</div></div>
+          <button class={'switch' + (md.confetti ? ' on' : '')} role="switch" aria-checked={md.confetti ? 'true' : 'false'}
+            aria-label="Confetti" onClick={() => setMeta('confetti', !md.confetti)}><span /></button>
+        </div>
+      </div>
       <h2>Exercises</h2>
       <div class="list">
         <a class="item link" href={href.library()}>
