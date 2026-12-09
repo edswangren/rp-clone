@@ -1,4 +1,4 @@
-// One exercise on the day screen, inside its muscle group's card (Day.jsx): name (opens its history), equipment or bodyweight, note, the set table and the exercise menu.
+// One exercise on the day screen, inside its muscle group's card (Day.jsx): name with a caret (opens the exercise sheet), equipment or bodyweight, note, the set table and the exercise menu.
 // Exercises in a superset carry a colored bar on the left; the first one is tagged SUPERSET.
 // The REPS column head has an info button that explains this week's rep targets.
 import * as APP from '../core/index.js';
@@ -8,7 +8,7 @@ import { Icon } from '../ui/icons.jsx';
 import { menu, prompt } from '../ui/sheets.jsx';
 import { pickExercise } from '../ui/ExercisePicker.jsx';
 import { toast } from '../ui/toast.js';
-import { showHistory } from './HistorySheet.jsx';
+import { showExercise } from './ExerciseSheet.jsx';
 import { showRepsInfo } from './RepsInfoSheet.jsx';
 import { SetRow } from './SetRow.jsx';
 import './ExerciseCard.css';
@@ -28,7 +28,7 @@ function exerciseMenu(ref, count) {
   menu(e.name, [
     { label: e.note ? 'Edit note' : 'Add note',
       fn: () => prompt('Note (shows on this exercise from now on)', e.note, (v) => act((st) => { APP.setNote(st, ref, v); })) },
-    { label: 'History', fn: () => showHistory(e.name) },
+    { label: 'History', fn: () => showExercise(e.name) },
     { label: 'Add set', fn: () => act((st) => { APP.addSet(st, { ...ref, set: null }); }) },
     ref.ex < count - 1 && (e.supersetNext
       ? { label: 'Unlink superset with next', fn: () => act((st) => APP.setSuperset(st, ref, false)) }
@@ -49,8 +49,10 @@ export function ExerciseCard({ at, view, ex, next }) {
   return (
     <div class={'ex' + (ex.superset || ex.supersetNext ? ' ss' : '')}>
       <div class="exhead">
-        <button class="exname" onClick={() => showHistory(ex.name)}>{nobreak(ex.name)}</button>
-        <button class="icon" aria-label="History" onClick={() => showHistory(ex.name)}><Icon name="history" /></button>
+        <button class="exname" onClick={() => showExercise(ex.name)}>
+          {nobreak(ex.name)}<span class="caret"><Icon name="chevron" /></span>
+        </button>
+        <button class="icon" aria-label="History" onClick={() => showExercise(ex.name)}><Icon name="history" /></button>
         <button class="icon" aria-label="Exercise menu" onClick={() => exerciseMenu(ref, view.exercises.length)}>
           <Icon name="kebab" />
         </button>

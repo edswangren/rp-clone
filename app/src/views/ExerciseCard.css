@@ -1,14 +1,12 @@
 /* Muscle group (Day.jsx): one full-bleed card per run of exercises with the same muscle, its tag floating
-   half over the card's top edge; exercises inside are split by a dark line. */
+   half over the card's top edge; exercises inside are split by a light line, as in RP. */
 .mgroup { position: relative; background: var(--card); margin-top: 12px; }
 .mgroup.tagged { margin-top: 24px; }
-.muscletag { position: absolute; top: -10px; left: var(--pad); z-index: 1; padding: 0 6px; background: #284d43;
-  border: 1px solid rgba(16, 185, 129, .45); border-radius: 3px; font-size: 13px; line-height: 18px; font-weight: 500;
-  text-transform: uppercase; letter-spacing: .04em; }
+.muscletag { position: absolute; top: -12px; left: var(--pad); z-index: 1; }
 
 /* Exercise (ExerciseCard.jsx): top padding 16, bottom 8 + the last row's 10 (DESIGN.md). */
 .ex { padding: 16px 0 8px; }
-.ex + .ex { border-top: 1px solid var(--bg); }
+.ex + .ex { border-top: 1px solid var(--line); }
 /* superset: a bar down the left of every linked exercise (Day.css joins it across the gap between cards) */
 .ex.ss { box-shadow: inset 3px 0 0 var(--ss); }
 .sstag { display: inline-block; margin-left: 8px; padding: 0 5px; border-radius: 3px; background: rgba(139, 147, 255, .18);
@@ -16,6 +14,9 @@
 
 .exhead { display: flex; align-items: flex-start; gap: 16px; padding: 0 var(--pad); }
 .exname { flex: 1; min-width: 0; text-align: left; font-size: 18px; line-height: 22px; font-weight: 700; }
+/* RP's caret after the name: it opens the exercise sheet (as the name does) */
+.exname .caret { display: inline-block; width: 16px; height: 16px; margin-left: 6px; vertical-align: -2px; color: var(--dim); }
+.exname .caret svg { display: block; width: 100%; height: 100%; }
 .exhead .icon { margin-top: -5px; }
 .exsub { padding: 1px var(--pad) 0; color: var(--dim); font-size: 14px; line-height: 18px; }
 .exsub button { color: var(--dim); text-decoration: underline; text-underline-offset: 2px; }

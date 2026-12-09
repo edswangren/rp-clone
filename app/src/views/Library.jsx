@@ -9,7 +9,7 @@ import { Icon } from '../ui/icons.jsx';
 import { TopBar } from '../ui/TopBar.jsx';
 import { confirm } from '../ui/sheets.jsx';
 import { groupByMuscle } from '../ui/ExercisePicker.jsx';
-import { showHistory } from './HistorySheet.jsx';
+import { showExercise } from './ExerciseSheet.jsx';
 import './Library.css';
 
 function removeEntry(name) {
@@ -40,7 +40,7 @@ export function Library() {
           <div class="list">
             {g.list.map((e) => (
               <div class="item">
-                <button class="grow libname" onClick={() => showHistory(e.name)}>
+                <button class="grow libname" onClick={() => showExercise(e.name)}>
                   {e.name}<div class="sub">{e.equipment}</div>
                 </button>
                 {e.removable && (

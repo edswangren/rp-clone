@@ -101,5 +101,8 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: v
 .hint { margin: 6px 2px; }
 
 /* empty states */
+/* muscle group tag: floats over a day card's top edge (.muscletag) and heads the exercise sheet; 24h with RP's roomier padding */
+.mtag { display: inline-block; padding: 0 10px; background: #284d43; border: 1px solid rgba(16, 185, 129, .45); border-radius: 3px;
+  font-size: 13px; line-height: 22px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
 .empty { text-align: center; padding: 48px var(--pad); color: var(--dim); }
 .empty h1 { color: var(--text); font-size: 21px; }

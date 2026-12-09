@@ -444,6 +444,24 @@ test('setEnded and exerciseHistory', () => {
   assert.deepEqual(APP.exerciseHistory(s, 'Nope'), []);
 });
 
+test('lastPerformed / history dates: latest set time in any meso, day date for sets without one', () => {
+  const s = state();
+  // the newest date in any meso: here the old meso's deload (fixture dates run past the current meso's)
+  assert.equal(APP.lastPerformed(s, 'Bench Press'), APP.localDate('2026-01-05T12:00:00Z'));
+  assert.equal(APP.lastPerformed(s, 'Nope'), null);
+  APP.logSet(s, ref(3, 1, 0, 0), new Date(2026, 2, 5, 23, 0));
+  APP.logSet(s, ref(3, 1, 0, 1), new Date(2026, 2, 6, 9, 0));
+  assert.equal(APP.lastPerformed(s, 'Bench Press'), '2026-03-06');
+  assert.equal(APP.exerciseHistory(s, 'Bench Press')[0].date, '2026-03-06');
+  // a set without a time falls back to its day's date
+  const d = APP.getMeso(s, 'cur').days['3|1'];
+  d.exercises[0].sets.forEach((x) => { delete x.at; });
+  assert.equal(APP.lastPerformed(s, 'Bench Press'), d.date);
+  d.date = null;
+  assert.equal(APP.exerciseHistory(s, 'Bench Press')[0].date, null);
+  assert.equal(APP.lastPerformed(s, 'Bench Press'), APP.localDate('2026-01-05T12:00:00Z'));
+});
+
 test('helpers: num, dayKey, getMeso, clone, today', () => {
   assert.equal(APP.num(''), null);
   assert.equal(APP.num(null), null);

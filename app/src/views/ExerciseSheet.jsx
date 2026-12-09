@@ -1,15 +1,16 @@
-// Exercise history: every logged day of one exercise across all mesos, newest first, grouped by meso;
-// one row per run of sets at the same weight ("180 lb × 10, 9, 9"). Rows link to that day.
-// showHistory(name) opens it as a tall sheet (swipe down to close).
+// One exercise: its name, muscle group tag and the date it was last performed, then its history: every
+// logged day across all mesos, newest first, grouped by meso; one row per run of sets at the same weight
+// ("180 lb × 10, 9, 9"). Rows link to that day. showExercise(name) opens it as a tall sheet (swipe down to
+// close); the exercise card's name, caret and history button and the library all open it.
 import * as APP from '../core/index.js';
 import { useAppState } from '../lib/store.js';
 import { href } from '../lib/router.js';
-import { fmt, longDate } from '../lib/format.js';
+import { ago, fmt, longDate } from '../lib/format.js';
 import { closeSheet, openSheet } from '../ui/Sheet.jsx';
-import './HistorySheet.css';
+import './ExerciseSheet.css';
 
-export function showHistory(name) {
-  openSheet(<HistorySheet name={name} />, { tall: true });
+export function showExercise(name) {
+  openSheet(<ExerciseSheet name={name} />, { tall: true });
 }
 
 /** Rows of exerciseHistory() split into consecutive runs of the same meso. */
@@ -23,15 +24,26 @@ function byMeso(rows) {
   return groups;
 }
 
-export function HistorySheet({ name }) {
+export function ExerciseSheet({ name }) {
   const state = useAppState();
   const rows = APP.exerciseHistory(state, name);
+  const info = APP.exerciseInfo(name);
+  const last = APP.lastPerformed(state, name);
   return (
     <div class="history">
       <div class="sheethead">
-        <h1>Exercise history</h1>
-        <div class="sub">{name}</div>
+        <h1>{name}</h1>
+        {info && <span class="mtag">{info.muscle}</span>}
       </div>
+      <div class="facts">
+        <div class="fact">
+          <span>Last performed</span>
+          {last
+            ? <b>{longDate(last)} <small>{ago(APP.daysBetween(last, APP.today()))}</small></b>
+            : <b class="never">Never</b>}
+        </div>
+      </div>
+      <h2 class="hhead">History</h2>
       {!rows.length && <div class="empty">No logged sets yet.</div>}
       {byMeso(rows).map((g) => (
         <div class="hgroup">
