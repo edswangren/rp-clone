@@ -32,7 +32,7 @@ export function StopwatchSheet() {
   return (
     <div class="sw">
       <div class="swclock" role="timer">
-        <div class="swlabel">{v ? 'Lap ' + v.lap : ' '}</div>
+        <div class="swlabel">{v ? 'Lap ' + v.lap : ''}</div>
         <div class={'swbig' + (v ? ' on' : '') + (v && v.lapMs >= 3600e3 ? ' long' : '')}>{clockCs(v ? v.lapMs : 0)}</div>
         <div class="swtotal">Total {clockCs(v ? v.totalMs : 0)}</div>
       </div>

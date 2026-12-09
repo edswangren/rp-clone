@@ -1,7 +1,7 @@
 /* Lap stopwatch drawer (Stopwatch.jsx), opened tall from the workout top bar. */
 .sw { display: flex; flex-direction: column; padding: 8px var(--pad) 24px; font-variant-numeric: tabular-nums; }
 .swclock { text-align: center; padding: 12px 0 20px; }
-.swlabel { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.swlabel { height: 18px; line-height: 18px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
 .swbig { margin-top: 4px; font-family: var(--display); font-size: 84px; line-height: 92px; font-weight: 600; color: var(--text); }
 .swbig.on { color: var(--accent); }
 .swbig.long { font-size: 64px; }
