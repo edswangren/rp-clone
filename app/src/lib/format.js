@@ -38,6 +38,13 @@ export function clock(ms) {
 }
 
 
+/** Stopwatch time to the hundredth: '0:42.07', '12:05.90', '1:02:09.33'. */
+export function clockCs(ms) {
+  const t = Math.max(0, Math.floor(ms / 10));
+  const cs = t % 100;
+  return clock(Math.floor(t / 100) * 1000) + '.' + (cs < 10 ? '0' : '') + cs;
+}
+
 /** Hyphens that never break a line ("Glute-Focused" stays together). */
 export function nobreak(s) { return String(s).replace(/-/g, '‑'); }
 

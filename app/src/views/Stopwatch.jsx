@@ -6,18 +6,21 @@ import { useEffect, useState } from 'preact/hooks';
 import * as APP from '../core/index.js';
 import { useAppState } from '../lib/store.js';
 import { getStopwatch, lapStopwatch, resetStopwatch, startStopwatch } from '../lib/stopwatch.js';
-import { clock } from '../lib/format.js';
+import { clockCs } from '../lib/format.js';
 import { openSheet } from '../ui/Sheet.jsx';
 import './Stopwatch.css';
 
 /** Opens the stopwatch drawer (the top bar icon's action). */
 export function openStopwatch() { openSheet(<StopwatchSheet />, { tall: true }); }
 
+// Redraws every frame while the drawer is open (hundredths of a second).
 function useNow() {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(id);
+    let id;
+    const tick = () => { setNow(Date.now()); id = requestAnimationFrame(tick); };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
   }, []);
   return now;
 }
@@ -29,9 +32,9 @@ export function StopwatchSheet() {
   return (
     <div class="sw">
       <div class="swclock" role="timer">
-        <div class="swlabel">{v ? 'Lap ' + v.lap : 'Stopwatch'}</div>
-        <div class={'swbig' + (v ? ' on' : '')}>{clock(v ? v.lapMs : 0)}</div>
-        <div class="swtotal">Total {clock(v ? v.totalMs : 0)}</div>
+        <div class="swlabel">{v ? 'Lap ' + v.lap : ' '}</div>
+        <div class={'swbig' + (v ? ' on' : '') + (v && v.lapMs >= 3600e3 ? ' long' : '')}>{clockCs(v ? v.lapMs : 0)}</div>
+        <div class="swtotal">Total {clockCs(v ? v.totalMs : 0)}</div>
       </div>
       <div class="swbtns">
         <button class="swbtn" disabled={!v} onClick={resetStopwatch}>Reset</button>
@@ -41,8 +44,8 @@ export function StopwatchSheet() {
       </div>
       {v && (
         <ol class="swlaps">
-          <li class="cur"><span>Lap {v.lap}</span><span>{clock(v.lapMs)}</span></li>
-          {v.laps.slice().reverse().map((l) => <li key={l.n}><span>Lap {l.n}</span><span>{clock(l.ms)}</span></li>)}
+          <li class="cur"><span>Lap {v.lap}</span><span>{clockCs(v.lapMs)}</span></li>
+          {v.laps.slice().reverse().map((l) => <li key={l.n}><span>Lap {l.n}</span><span>{clockCs(l.ms)}</span></li>)}
         </ol>
       )}
     </div>

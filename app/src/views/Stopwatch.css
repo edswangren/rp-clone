@@ -4,6 +4,7 @@
 .swlabel { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
 .swbig { margin-top: 4px; font-family: var(--display); font-size: 84px; line-height: 92px; font-weight: 600; color: var(--text); }
 .swbig.on { color: var(--accent); }
+.swbig.long { font-size: 64px; }
 .swtotal { margin-top: 4px; font-family: var(--mono); font-size: 17px; font-weight: 300; color: var(--dim); }
 
 .swbtns { display: flex; justify-content: space-between; padding: 0 8px 20px; }
