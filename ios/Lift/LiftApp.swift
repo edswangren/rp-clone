@@ -179,6 +179,10 @@ final class NativeStore: NSObject, WKScriptMessageHandler, WKNavigationDelegate,
         case "e2eActivities":   // tests: the running Live Activities, written to Documents/e2e-activities.json
             let list = RestTimer.debugList()
             try? list.write(to: documents.appendingPathComponent("e2e-activities.json"), atomically: true, encoding: .utf8)
+        case "e2eOverscroll":   // tests: hold the page pulled down by `y` points, as a finger drag past the top would
+            if let y = body["y"] as? Double {
+                message.webView?.scrollView.setContentOffset(CGPoint(x: 0, y: -y), animated: false)
+            }
         #endif
         default:
             break

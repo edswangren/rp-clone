@@ -51,7 +51,8 @@ svg { display: block; }
 #tabs a.on { color: var(--text); }
 
 /* top bar (ui/TopBar.jsx) */
-.top { position: sticky; top: 0; z-index: 4; background: var(--card); padding-top: var(--safe-t); }
+.top { position: fixed; top: 0; left: 0; right: 0; max-width: 640px; margin: 0 auto; z-index: 4; background: var(--card);
+  padding-top: var(--safe-t); }
 .top .bar { display: flex; align-items: center; gap: 16px; padding: 8px var(--pad) 10px; min-height: 64px; }
 .top .grow { flex: 1; min-width: 0; }
 .top h1 { margin: 0; font-size: 21px; line-height: 26px; font-weight: 700; text-transform: uppercase; }

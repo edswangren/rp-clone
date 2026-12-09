@@ -86,6 +86,8 @@ Patterns:
   - `LIFT_TEST_PICK=<absolute dir>`: `pickFolder()` adopts that folder instead of showing the picker (which needs a tap).
   - `LIFT_TEST_READ_DELAY=<seconds>`: slows the launch folder read (tests the 2 s fallback).
   - JS op `e2eActivities` writes the running Live Activities to `Documents/e2e-activities.json`.
+  - JS op `e2eOverscroll` (`{op: 'e2eOverscroll', y: 150}` via `webkit.messageHandlers.lift.postMessage`) holds the
+    page pulled down past the top by `y` points, so a screenshot shows the rubber-band state (no drag gestures in the sim).
 - Live Activities can't be screenshotted in the simulator (no lock, no Dynamic Island capture): check them on the phone.
   iOS asks "Allow Live Activities from Lift?" once, on the lock screen.
 - A free account may register at most 10 new App IDs per 7 days; the widget extension uses one.
@@ -93,4 +95,6 @@ Patterns:
 - Renders are async (Preact batches): after a `tap()`, `await wait(50)` before reading the DOM.
 - Sheet swipes: synthesize touch events (`new Event('touchstart', {bubbles: true})` with `touches` set via
   `Object.defineProperty`) on `.sheet-grab`, then touchmove and touchend.
-- The top bar is sticky with `padding-top: env(safe-area-inset-top)`. Test in the simulator, not only desktop Chrome.
+- The top bar is `position: fixed` (not sticky, which slides down with an iOS pull-down) with
+  `padding-top: env(safe-area-inset-top)`; `TopBar.jsx` keeps a spacer of its measured height in the flow.
+  Test in the simulator, not only desktop Chrome.
