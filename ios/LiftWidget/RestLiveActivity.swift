@@ -6,7 +6,7 @@ import SwiftUI
 import WidgetKit
 
 private let accent = Color(red: 0x10 / 255, green: 0xB9 / 255, blue: 0x81 / 255)   // --accent #10b981
-private let background = Color(red: 0.086, green: 0.094, blue: 0.11)              // the app's page background
+private let background = Color(red: 0x13 / 255, green: 0x14 / 255, blue: 0x16 / 255)   // --bg #131416, the app's page background
 private let dim = Color.white.opacity(0.55)
 
 /// Counts up from `start`, stopping at the activity's stale date.

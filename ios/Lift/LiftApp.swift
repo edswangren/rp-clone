@@ -14,7 +14,7 @@ struct LiftApp: App {
         WindowGroup {
             WebAppView()
                 .ignoresSafeArea()
-                .background(Color(red: 0.086, green: 0.094, blue: 0.11))
+                .background(Color(red: 0x13 / 255, green: 0x14 / 255, blue: 0x16 / 255))   // --bg #131416
         }
     }
 }
@@ -32,7 +32,10 @@ struct WebAppView: UIViewRepresentable {
         store.userContent = content
         let web = WKWebView(frame: .zero, configuration: config)
         web.isOpaque = false
-        web.backgroundColor = UIColor(red: 0.086, green: 0.094, blue: 0.11, alpha: 1)
+        // the page background (--bg #131416) exactly: a pull-down past the top shows this color above the page
+        let pageBackground = UIColor(red: 0x13 / 255.0, green: 0x14 / 255.0, blue: 0x16 / 255.0, alpha: 1)
+        web.backgroundColor = pageBackground
+        web.underPageBackgroundColor = pageBackground
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.isInspectable = true
         web.navigationDelegate = store
