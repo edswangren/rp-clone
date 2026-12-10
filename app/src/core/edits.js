@@ -71,6 +71,17 @@ export function weightWarning(ex, set) {
   return 'Logged ' + w + ' lb; target was ' + target + ' lb.';
 }
 
+/**
+ * Whether logging this ready set meets its rep target: the reps it would log (entered, else the target)
+ * are at least the target for its weight. A set without a rep target (RIR only) never hits one.
+ * set: from dayView.
+ */
+export function hitRepTarget(set) {
+  const target = set.repsTarget;
+  const reps = set.reps != null ? set.reps : target;
+  return set.status === 'ready' && target != null && reps != null && reps >= target;
+}
+
 /** Undo a log or skip: the set is ready again; logged values stay as edits. */
 export function unlogSet(state, ref) {
   const s = storedSet(state, ref);

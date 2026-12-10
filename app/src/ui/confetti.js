@@ -1,4 +1,4 @@
-// A confetti burst from a point on the screen (Settings → Confetti; views/SetRow.jsx fires it on a logged set).
+// A confetti burst from a point on the screen (Settings → Confetti; views/SetRow.jsx fires it on a set logged at or above its rep target).
 // One fixed canvas, created on first use, idle (no animation frames) when nothing is flying.
 
 const PALETTE = ['#10b981', '#34d399', '#a7f3d0', '#fbbf24', '#fde68a', '#f472b6', '#fb7185', '#8b93ff', '#60a5fa', '#f3f5f7'];

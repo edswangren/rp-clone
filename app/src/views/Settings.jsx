@@ -93,7 +93,7 @@ export function Settings() {
       <h2>Workout</h2>
       <div class="list">
         <div class="item">
-          <div class="grow">Confetti<div class="sub">Celebrate each logged set.</div></div>
+          <div class="grow">Confetti<div class="sub">Celebrate each set that hits its rep target.</div></div>
           <button class={'switch' + (md.confetti ? ' on' : '')} role="switch" aria-checked={md.confetti ? 'true' : 'false'}
             aria-label="Confetti" onClick={() => setMeta('confetti', !md.confetti)}><span /></button>
         </div>

@@ -38,9 +38,10 @@ function blurOnEnter(e) { if (e.key === 'Enter') e.currentTarget.blur(); }
 function toggle(ref, e) {
   const ex = APP.dayView(getState(), ref.mesoId, ref.week, ref.day).exercises[ref.ex];
   const warn = APP.weightWarning(ex, ex.sets[ref.set]);
+  const hit = APP.hitRepTarget(ex.sets[ref.set]);
   act((st) => APP.toggleSet(st, ref), warn ? { undoToast: warn } : {});
-  // Confetti (Settings, off by default) when the set is now logged.
-  if (!getMeta().confetti) return;
+  // Confetti (Settings, off by default) when the set is now logged at or above its rep target.
+  if (!getMeta().confetti || !hit) return;
   const now = APP.dayView(getState(), ref.mesoId, ref.week, ref.day).exercises[ref.ex].sets[ref.set];
   if (now && now.status === 'complete') {
     const box = e.currentTarget.querySelector('.box');

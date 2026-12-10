@@ -729,3 +729,14 @@ test('weightWarning: only a weight more than 15% from the target, on ready loade
   assert.equal(APP.weightWarning(loaded, set(300, 165, 'complete')), null);
   assert.equal(APP.weightWarning({ bodyweight: true }, set(300, 165)), null);
 });
+
+test('hitRepTarget: logged reps (entered, else the target) at least the rep target, on ready sets', () => {
+  const set = (reps, repsTarget, status = 'ready') => ({ status, reps, repsTarget });
+  assert.equal(APP.hitRepTarget(set(null, 8)), true);
+  assert.equal(APP.hitRepTarget(set(8, 8)), true);
+  assert.equal(APP.hitRepTarget(set(10, 8)), true);
+  assert.equal(APP.hitRepTarget(set(7, 8)), false);
+  assert.equal(APP.hitRepTarget(set(10, null)), false);
+  assert.equal(APP.hitRepTarget(set(null, null)), false);
+  assert.equal(APP.hitRepTarget(set(10, 8, 'complete')), false);
+});
