@@ -12,11 +12,11 @@ loads `file://`, so there are no ES modules at runtime. Every layer has one job;
 |---|---|---|
 | `app/src/core/` | All logic: pure functions over plain JSON state (`state.js` documents the shape). One namespace: `import * as APP from '../core/index.js'`. | No DOM, no imports from lib/ui/views. Every new function gets a test in `core.test.js`. `model.js` is the only import of `model/progression.js`. |
 | `app/src/core/catalog.js` | The exercise catalog: `[name, muscle, equipment, load]`. | `modelEquipment()` maps it onto the model's `equipment`. |
-| `app/src/core/stopwatch.js` | Manual lap stopwatch: `startStopwatch`, `lapStopwatch`, `stopwatchView`. | Takes `now` as a parameter. State `{start, laps}` lives in the meta store (`lib/stopwatch.js`), not in training data; nothing automatic starts, laps or resets it. The tick lives in `views/Stopwatch.jsx` only. |
+| `app/src/core/stopwatch.js` | Manual lap stopwatch: `startStopwatch`, `lapStopwatch`, `stopwatchView`. | Takes `now` as a parameter. State `{start, laps}` lives in the meta store (`lib/stopwatch.js`), not in training data; nothing automatic starts, laps or resets it (except quitting the app: see the bridge). The ticks live in `views/Stopwatch.jsx` only (the drawer, and `StopwatchButton`, the top bar's lap time). |
 | `app/src/lib/store.js` | The one app state, persisted and undoable. `useAppState()` to read, `act(fn)` to change. | Change state **only** inside `act(s => APP.something(s, …))`. Return a string from `fn` to refuse (rolled back, shown as a toast). UI-only state (open sheet, toggles, drafts) stays in components. |
 | `app/src/lib/router.js` | Hash routes. | Build every link with `href.*`; add new routes there and in `views/App.jsx`. |
 | `app/src/lib/` (other) | `storage.js` (native bridge or localStorage), `format.js` (display helpers). | |
-| `app/src/ui/` | Reusable pieces: `Sheet.jsx` (bottom drawers), `sheets.jsx` (`menu`, `confirm`, `prompt`), `ExercisePicker.jsx`, `icons.jsx` (`<Icon name>`), `TopBar.jsx`, toasts. | No app logic. |
+| `app/src/ui/` | Reusable pieces: `Sheet.jsx` (bottom drawers; `pullSheet`/`usePullUpSheet`: the tab bar's swipe-up opens the stopwatch under the finger; gesture rules in `gestures.js`, tested), `sheets.jsx` (`menu`, `confirm`, `prompt`), `ExercisePicker.jsx`, `icons.jsx` (`<Icon name>`), `TopBar.jsx`, toasts. | No app logic. |
 | `app/src/views/` | One component per screen or card; `App.jsx` switches routes and mounts `SheetHost` and `Toast`. | Read with `useAppState()`, change with `act()`. |
 | `app/src/styles/base.css` + `*.css` next to each `.jsx` | Tokens (`:root`), font, reset and shared classes in base; component rules co-located and imported by the component. | Sizes come from `docs/DESIGN.md`. |
 | `app/sw.js` | Offline cache for the web build. | The build stamps `VERSION` with a content hash: no manual bump. |
@@ -28,7 +28,10 @@ Bridge (`window.LiftNative`; JS wrappers in `lib/storage.js` and `lib/stopwatch.
 - `get(k)` / `set(k, v)`: storage; `exportFile(name, text)`: share sheet.
 - `timer(t | null)`: `t = {start, lapStart, lap}` (epoch ms; `lap` = current lap number from 1) starts or updates the
   Live Activity and keeps the screen awake; `null` (stopwatch reset) ends both. `lib/stopwatch.js` sends it whenever
-  the stopwatch starts, laps or resets.
+  the stopwatch starts, laps or resets. Quitting the app (swiped away in the app switcher) resets the stopwatch
+  (native removes it from `lift-meta.json`) and ends the activity. iOS reports a quit only while the app still
+  runs, so while the stopwatch runs the app keeps its ~30 s background grace period; a suspended app is killed
+  silently and its stopwatch survives.
 - `pickFolder()`, `forgetFolder()`; `storage = {folder, lastSync, error}`, refreshed with a `liftstorage` event on `window`.
 
 Patterns:
@@ -86,6 +89,7 @@ Patterns:
   - `LIFT_TEST_PICK=<absolute dir>`: `pickFolder()` adopts that folder instead of showing the picker (which needs a tap).
   - `LIFT_TEST_READ_DELAY=<seconds>`: slows the launch folder read (tests the 2 s fallback).
   - JS op `e2eActivities` writes the running Live Activities to `Documents/e2e-activities.json`.
+  - JS op `e2eQuit` runs what quitting the app does (`xcrun simctl terminate` kills without telling the app).
   - JS op `e2eOverscroll` (`{op: 'e2eOverscroll', y: 150}` via `webkit.messageHandlers.lift.postMessage`) holds the
     page pulled down past the top by `y` points, so a screenshot shows the rubber-band state (no drag gestures in the sim).
 - Live Activities can't be screenshotted in the simulator (no lock, no Dynamic Island capture): check them on the phone.
@@ -93,6 +97,8 @@ Patterns:
 - A free account may register at most 10 new App IDs per 7 days; the widget extension uses one.
 - The iOS shell rejects nothing: a JS error shows as `{"ok": false, "error": ...}` from `npm run sim`.
 - Renders are async (Preact batches): after a `tap()`, `await wait(50)` before reading the DOM.
+- Open sheets cancel any touchmove that wouldn't scroll the sheet itself (else iOS scrolls the page underneath);
+  the tab bar has `touch-action: none` (its vertical drags are the stopwatch pull).
 - Sheet swipes: synthesize touch events (`new Event('touchstart', {bubbles: true})` with `touches` set via
   `Object.defineProperty`) on `.sheet-grab`, then touchmove and touchend.
 - The top bar is `position: fixed` (not sticky, which slides down with an iOS pull-down) with

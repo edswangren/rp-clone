@@ -31,6 +31,37 @@ enum RestTimer {
         }
     }
 
+    /// The user quit the app (swiped it away): end the Live Activity now, before the process goes. Termination
+    /// does not wait for tasks, so this blocks (at most a second) until the end has gone through.
+    static func endOnQuit() {
+        UIApplication.shared.isIdleTimerDisabled = false
+        let running = RestActivity.activities
+        guard !running.isEmpty else { return }
+        let done = DispatchSemaphore(value: 0)
+        Task.detached {
+            for activity in running { await activity.end(nil, dismissalPolicy: .immediate) }
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + 1)
+    }
+
+    /// iOS tells an app it is quitting only while the app still runs; a suspended app is killed silently.
+    /// So while the stopwatch runs, the app asks for its usual grace period in the background (about 30 s):
+    /// a swipe-away in that window still ends the stopwatch. Later ones can't be seen; the next launch shows it
+    /// still running.
+    private static var grace: UIBackgroundTaskIdentifier = .invalid
+
+    static func enteredBackground() {
+        guard grace == .invalid, !RestActivity.activities.isEmpty else { return }
+        grace = UIApplication.shared.beginBackgroundTask(withName: "Stopwatch") { endGrace() }
+    }
+
+    static func endGrace() {
+        guard grace != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(grace)
+        grace = .invalid
+    }
+
     /// After launch: end activities left over from an earlier run that are past their stale date.
     static func endStale() {
         let now = Date()

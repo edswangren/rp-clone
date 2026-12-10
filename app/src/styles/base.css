@@ -44,17 +44,22 @@ svg { display: block; }
 
 /* bottom tabs */
 #tabs { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: var(--card); border-top: 1px solid var(--line);
-  padding-bottom: var(--safe-b); z-index: 5; }
+  padding-bottom: var(--safe-b); z-index: 5; touch-action: none; /* a swipe up here is ours, not a page scroll */ }
 #tabs a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; text-decoration: none;
   color: var(--dim); font-size: 11px; font-weight: 500; }
 #tabs a svg { width: 24px; height: 24px; }
 #tabs a.on { color: var(--text); }
+/* swipe-up hint: the tab bar pulls up the stopwatch (App.jsx). A neutral grab handle like the sheets' (never
+   green: over the middle tab, color would read as a selected-tab marker). */
+#tabs .tabpull { position: absolute; top: 3px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px;
+  background: rgba(243, 245, 247, .18); pointer-events: none; }
 
 /* top bar (ui/TopBar.jsx) */
 .top { position: fixed; top: 0; left: 0; right: 0; max-width: 640px; margin: 0 auto; z-index: 4; background: var(--card);
   padding-top: var(--safe-t); }
 .top .bar { display: flex; align-items: center; gap: 16px; padding: 8px var(--pad) 10px; min-height: 64px; }
 .top .grow { flex: 1; min-width: 0; }
+.top h1, .top .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* one line: the bar never changes height */
 .top h1 { margin: 0; font-size: 21px; line-height: 26px; font-weight: 700; text-transform: uppercase; }
 .top h1.plain { text-transform: none; font-size: 26px; }
 .top h1 .dimpart { color: var(--dim); }

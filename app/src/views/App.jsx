@@ -1,12 +1,13 @@
-// The app root: picks the view for the current route, renders the bottom tab bar, and hosts the sheet
-// and toast layers. Each route's view gets a key, so its UI-only state (calendar toggle, form drafts)
+// The app root: picks the view for the current route, renders the bottom tab bar (a swipe up on it pulls
+// up the stopwatch; the small pill on its top edge hints at that), and hosts the sheet and toast layers. Each route's view gets a key, so its UI-only state (calendar toggle, form drafts)
 // resets on navigation.
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import { useAppState } from '../lib/store.js';
 import { startNativeTimerSync } from '../lib/stopwatch.js';
 import { href, useRoute } from '../lib/router.js';
 import { Icon } from '../ui/icons.jsx';
-import { SheetHost, closeSheet } from '../ui/Sheet.jsx';
+import { SheetHost, closeSheet, usePullUpSheet } from '../ui/Sheet.jsx';
+import { stopwatchSheet } from './Stopwatch.jsx';
 import { Toast } from '../ui/Toast.jsx';
 import { Today, Day } from './Day.jsx';
 import { Mesos } from './Mesos.jsx';
@@ -40,6 +41,8 @@ export function App() {
   const route = useRoute();
   const key = route.name + '/' + route.args.join('/');
   useEffect(startNativeTimerSync, []);
+  const tabs = useRef(null);
+  usePullUpSheet(tabs, stopwatchSheet); // swipe up on the tab bar: the stopwatch
 
   useEffect(() => {
     if (route.name === 'plan') { location.replace(href.mesos()); return; } // old link (#/plan)
@@ -51,7 +54,8 @@ export function App() {
   return (
     <>
       <main id="view"><View key={key} route={route} /></main>
-      <nav id="tabs">
+      <nav id="tabs" ref={tabs}>
+        <span class="tabpull" aria-hidden="true" />
         {TABS.map((t) => (
           <a href={t.href} class={t.id === tab ? 'on' : undefined}><Icon name={t.icon} />{t.label}</a>
         ))}

@@ -1,37 +1,125 @@
 // Bottom sheets (drawers): one at a time, opened with openSheet(), dismissed by swiping down, tapping the
 // backdrop, Escape, or closeSheet(). They have no close buttons; the grab handle shows they swipe away.
 // Content components receive nothing special: call closeSheet() when an action finishes.
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { scrollsSheet, shouldDismiss, startsPull } from './gestures.js';
 import './Sheet.css';
 
-let current = null; // { content, tall, id }
+let current = null; // { content, tall, id, pull }
 const listeners = new Set();
 const emit = () => listeners.forEach((fn) => fn(current));
 
 /** Show a sheet. content: a vnode. opts.tall: a full-height sheet (history, info). */
 export function openSheet(content, opts = {}) {
-  current = { content, tall: !!opts.tall, id: Date.now() };
+  current = { content, tall: !!opts.tall, id: Date.now(), pull: !!opts.pull };
   emit();
 }
 
 export function closeSheet() {
   if (!current) return;
   current = null;
+  pull = null;
   emit();
 }
 
 export function isSheetOpen() { return !!current; }
 
 const CLOSE_MS = 220;
+const EASE = 'cubic-bezier(.2, .8, .2, 1)';
+
+// Pulling a sheet up from below (the tab bar's swipe-up): the sheet follows the finger, then opens or drops back.
+let pull = null; // { dy, panel, backdrop } while a pull is in progress
+
+/** Opens a sheet under the finger: it follows pullSheetMove() until pullSheetEnd(). opts as openSheet's. */
+export function pullSheet(content, opts = {}) {
+  openSheet(content, { ...opts, pull: true });
+  pull = { dy: 0, panel: null, backdrop: null };
+}
+
+/** dy: px the finger has moved up since the pull began. */
+export function pullSheetMove(dy) {
+  if (!pull) return;
+  pull.dy = Math.max(0, dy);
+  applyPull();
+}
+
+function applyPull() {
+  const { panel, backdrop, dy } = pull;
+  if (!panel) return; // not mounted yet: applied when it is
+  const h = panel.offsetHeight;
+  panel.style.transform = 'translateY(' + Math.max(0, h - dy) + 'px)';
+  backdrop.style.opacity = String(Math.min(1, dy / h));
+}
 
 /**
- * Whether a downward drag dismisses the sheet: far enough (a third of the sheet, at most 120px), or a
- * quick flick. dy: px dragged down; ms: drag duration; height: sheet height.
+ * Swiping up on `ref`'s element (the tab bar) pulls up the sheet `open()` returns: {content, opts}. Taps
+ * still work; a pull cancels the tap.
  */
-export function shouldDismiss(dy, ms, height) {
-  if (dy <= 0) return false;
-  if (dy > Math.min(120, height / 3)) return true;
-  return dy > 24 && dy / Math.max(ms, 1) > 0.6;
+export function usePullUpSheet(ref, open) {
+  useEffect(() => {
+    const el = ref.current;
+    let t = null; // { x0, y0, t0, pulling }
+    const ts = (e) => {
+      if (current || e.touches.length > 1) { t = null; return; }
+      t = { x0: e.touches[0].clientX, y0: e.touches[0].clientY, t0: Date.now(), pulling: false };
+    };
+    const tm = (e) => {
+      if (!t) return;
+      const dx = e.touches[0].clientX - t.x0;
+      const dy = e.touches[0].clientY - t.y0;
+      if (!t.pulling) {
+        if (!startsPull(dx, dy)) return;
+        t.pulling = true;
+        t.y0 = e.touches[0].clientY; // no jump
+        t.t0 = Date.now();
+        const s = open();
+        pullSheet(s.content, s.opts);
+      }
+      if (e.cancelable) e.preventDefault();
+      pullSheetMove(t.y0 - e.touches[0].clientY);
+    };
+    const te = (e) => {
+      if (!t) return;
+      const d = t;
+      t = null;
+      if (!d.pulling) return;
+      if (e.cancelable) e.preventDefault(); // no click on the tab under the finger
+      pullSheetEnd(Date.now() - d.t0);
+    };
+    el.addEventListener('touchstart', ts, { passive: true });
+    el.addEventListener('touchmove', tm, { passive: false });
+    el.addEventListener('touchend', te);
+    el.addEventListener('touchcancel', te);
+    return () => {
+      el.removeEventListener('touchstart', ts);
+      el.removeEventListener('touchmove', tm);
+      el.removeEventListener('touchend', te);
+      el.removeEventListener('touchcancel', te);
+    };
+  }, []);
+}
+
+/** The finger lifted after `ms`: open the sheet if pulled far or fast enough, else let it drop back. */
+export function pullSheetEnd(ms) {
+  if (!pull) return;
+  const p = pull;
+  pull = null;
+  const h = p.panel ? p.panel.offsetHeight : Infinity;
+  if (!shouldDismiss(p.dy, ms, h)) {
+    if (p.panel) {
+      p.panel.style.transition = 'transform .22s ' + EASE;
+      p.panel.style.transform = 'translateY(100%)';
+      p.backdrop.style.transition = 'opacity .22s ease';
+      p.backdrop.style.opacity = '0';
+    }
+    closeSheet();
+    return;
+  }
+  if (p.panel) { // the root is already .open: drop the inline position and it animates to its place
+    for (const el of [p.panel, p.backdrop]) el.style.cssText = '';
+  }
+  current = { ...current, pull: false };
+  emit();
 }
 
 /** Renders the open sheet. Mount once, at the app root. */
@@ -43,7 +131,10 @@ export function SheetHost() {
 
   useEffect(() => {
     if (sheet) {
+      const same = shown && shown.id === sheet.id;
       setShown(sheet);
+      if (sheet.pull) { setPhase('pull'); return undefined; }
+      if (same) { setPhase('open'); return undefined; } // a pull that finished open
       setPhase('opening');
       const r = requestAnimationFrame(() => requestAnimationFrame(() => setPhase('open')));
       return () => cancelAnimationFrame(r);
@@ -66,12 +157,22 @@ export function SheetHost() {
 }
 
 function Panel({ sheet, phase }) {
+  const root = useRef(null);
   const panel = useRef(null);
   const backdrop = useRef(null);
   useDragToDismiss(panel, backdrop);
-  const open = phase === 'open';
+  useNoScrollThrough(root, panel);
+  useLayoutEffect(() => { // a pulled sheet: follow the finger from its first frame
+    if (!sheet.pull || !pull) return;
+    pull.panel = panel.current;
+    pull.backdrop = backdrop.current;
+    pull.panel.style.transition = 'none';
+    pull.backdrop.style.transition = 'none';
+    applyPull();
+  }, []);
+  const open = phase === 'open' || phase === 'pull'; // while pulled, inline styles place it
   return (
-    <div class={'sheet-root' + (open ? ' open' : '')}>
+    <div class={'sheet-root' + (open ? ' open' : '')} ref={root}>
       <div class="sheet-backdrop" ref={backdrop} onClick={closeSheet} />
       <div class={'sheet' + (sheet.tall ? ' tall' : '')} ref={panel} role="dialog" aria-modal="true">
         <div class="sheet-grab" aria-hidden="true"><span /></div>
@@ -79,6 +180,33 @@ function Panel({ sheet, phase }) {
       </div>
     </div>
   );
+}
+
+/**
+ * Keeps drags on an open sheet from scrolling the page under it. iOS hands a drag to the page whenever the
+ * sheet can't scroll that way (a short sheet, like the stopwatch, never can); overscroll-behavior only covers
+ * sheets that do scroll. So a touchmove is stopped unless it scrolls the sheet itself.
+ */
+function useNoScrollThrough(rootRef, panelRef) {
+  useEffect(() => {
+    const root = rootRef.current;
+    let y = 0;
+    const ts = (e) => { y = e.touches[0].clientY; };
+    const tm = (e) => {
+      const p = panelRef.current;
+      const ny = e.touches[0].clientY;
+      const dy = ny - y;
+      y = ny;
+      const inside = p.contains(e.target);
+      if (e.cancelable && (!inside || !scrollsSheet(dy, p.scrollTop, p.scrollHeight, p.clientHeight))) e.preventDefault();
+    };
+    root.addEventListener('touchstart', ts, { passive: true });
+    root.addEventListener('touchmove', tm, { passive: false });
+    return () => {
+      root.removeEventListener('touchstart', ts);
+      root.removeEventListener('touchmove', tm);
+    };
+  }, []);
 }
 
 /**

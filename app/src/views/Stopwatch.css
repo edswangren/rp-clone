@@ -1,4 +1,13 @@
-/* Lap stopwatch drawer (Stopwatch.jsx), opened tall from the workout top bar. */
+/* Top bar button (StopwatchButton): while running, the lap time slides out to the icon's left, taking the
+   gap beside the title (a 0fr → 1fr grid column animates its width). */
+.swbutton { width: auto; display: flex; align-items: center; }
+.swbutton svg { margin: 0 4px; }
+.swmini { display: grid; grid-template-columns: 0fr; opacity: 0; transition: grid-template-columns .3s ease, opacity .3s ease; }
+.swmini > span { min-width: 0; overflow: hidden; white-space: nowrap;
+  font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.swbutton.on .swmini { grid-template-columns: 1fr; opacity: 1; }
+
+/* Lap stopwatch drawer (Stopwatch.jsx), opened tall from the workout top bar or a swipe up on the tab bar. */
 .sw { display: flex; flex-direction: column; padding: 8px var(--pad) 24px; font-variant-numeric: tabular-nums; }
 .swclock { text-align: center; padding: 12px 0 20px; }
 .swlabel { height: 18px; line-height: 18px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }

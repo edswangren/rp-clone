@@ -11,8 +11,7 @@ import { TopBar } from '../ui/TopBar.jsx';
 import { menu } from '../ui/sheets.jsx';
 import { pickExercise } from '../ui/ExercisePicker.jsx';
 import { Calendar } from './Calendar.jsx';
-import { openStopwatch } from './Stopwatch.jsx';
-import { getStopwatch } from '../lib/stopwatch.js';
+import { StopwatchButton } from './Stopwatch.jsx';
 import { ExerciseCard, editBodyweight } from './ExerciseCard.jsx';
 import './Day.css';
 
@@ -76,9 +75,7 @@ export function Day({ mesoId, week, day }) {
         {v.finished && (
           <span class="donemark" title={v.date ? 'Done ' + longDate(v.date) : 'Done'}><Icon name="check" /></span>
         )}
-        <button class={'icon' + (getStopwatch() ? ' on' : '')} aria-label="Stopwatch" onClick={openStopwatch}>
-          <Icon name="timer" />
-        </button>
+        <StopwatchButton />
         <button class={'icon' + (calOpen ? ' on' : '')} aria-label="Weeks and days" onClick={() => setCalOpen((o) => !o)}>
           <Icon name="calendar" />
         </button>

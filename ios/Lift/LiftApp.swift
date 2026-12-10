@@ -53,7 +53,7 @@ struct WebAppView: UIViewRepresentable {
 /// The state key is also kept in the user's data folder, if one is picked (FolderSync).
 final class NativeStore: NSObject, WKScriptMessageHandler, WKNavigationDelegate, UIDocumentPickerDelegate {
     static let stateKey = "rpclone.state.v1"
-    static let files = [stateKey: "lift-data.json", "rpclone.meta.v1": "lift-meta.json"]
+    static let files = [stateKey: "lift-data.json", metaKey: "lift-meta.json"]
     let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     lazy var folder: FolderSync = {
         let sync = FolderSync(localFile: documents.appendingPathComponent(Self.files[Self.stateKey]!))
@@ -65,6 +65,34 @@ final class NativeStore: NSObject, WKScriptMessageHandler, WKNavigationDelegate,
     weak var userContent: WKUserContentController?
     /// Between adopting the folder's copy and the reloaded page: writes from the old page are dropped.
     var reloading = false
+
+    static let metaKey = "rpclone.meta.v1"
+
+    override init() {
+        super.init()
+        let center = NotificationCenter.default
+        // queue nil: runs on the posting (main) thread before the call returns, as quitting needs
+        center.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: nil) { [weak self] _ in
+            MainActor.assumeIsolated { self?.quit() }
+        }
+        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { _ in
+            MainActor.assumeIsolated { RestTimer.enteredBackground() }
+        }
+        center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: nil) { _ in
+            MainActor.assumeIsolated { RestTimer.endGrace() }
+        }
+    }
+
+    /// The user quit the app: the stopwatch stops with it. Reset it in the page's meta store (the next launch
+    /// shows it stopped) and end its Live Activity.
+    func quit() {
+        if let url = fileURL(Self.metaKey), let data = try? Data(contentsOf: url),
+           var meta = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], meta["stopwatch"] != nil {
+            meta.removeValue(forKey: "stopwatch")
+            if let out = try? JSONSerialization.data(withJSONObject: meta) { try? out.write(to: url, options: .atomic) }
+        }
+        RestTimer.endOnQuit()
+    }
 
     static func resource(_ name: String, _ ext: String) -> URL? {
         Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "Web") ?? Bundle.main.url(forResource: name, withExtension: ext)
@@ -182,6 +210,8 @@ final class NativeStore: NSObject, WKScriptMessageHandler, WKNavigationDelegate,
         case "e2eActivities":   // tests: the running Live Activities, written to Documents/e2e-activities.json
             let list = RestTimer.debugList()
             try? list.write(to: documents.appendingPathComponent("e2e-activities.json"), atomically: true, encoding: .utf8)
+        case "e2eQuit":   // tests: what quitting the app does (willTerminate needs a swipe in the app switcher)
+            quit()
         case "e2eOverscroll":   // tests: hold the page pulled down by `y` points, as a finger drag past the top would
             if let y = body["y"] as? Double {
                 message.webView?.scrollView.setContentOffset(CGPoint(x: 0, y: -y), animated: false)

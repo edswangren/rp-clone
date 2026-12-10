@@ -1,28 +1,55 @@
-// The lap stopwatch (core/stopwatch.js), fully manual like the iOS Clock app's. The top bar's timer icon
-// (green while running) opens it in a tall drawer: the current lap big, the total under it, Reset and
-// Start/Lap buttons, and the lap list. Swipe the drawer down to get back to the workout; the stopwatch
-// keeps running. Logging sets never touches it.
+// The lap stopwatch (core/stopwatch.js), fully manual like the iOS Clock app's. The workout top bar's timer
+// icon (green while running, with the current lap time beside it) opens it in a tall drawer, as does a swipe
+// up on the tab bar: the current lap big, the total under it, Reset and Start/Lap buttons, and the lap list.
+// Swipe the drawer down to get back to the workout; the stopwatch keeps running. Logging sets never touches it.
 import { useEffect, useState } from 'preact/hooks';
 import * as APP from '../core/index.js';
 import { useAppState } from '../lib/store.js';
 import { getStopwatch, lapStopwatch, resetStopwatch, startStopwatch } from '../lib/stopwatch.js';
-import { clockCs } from '../lib/format.js';
+import { clock, clockCs } from '../lib/format.js';
 import { openSheet } from '../ui/Sheet.jsx';
+import { Icon } from '../ui/icons.jsx';
 import './Stopwatch.css';
 
-/** Opens the stopwatch drawer (the top bar icon's action). */
-export function openStopwatch() { openSheet(<StopwatchSheet />, { tall: true }); }
+/** The stopwatch drawer, for openSheet / pullSheet. */
+export function stopwatchSheet() { return { content: <StopwatchSheet />, opts: { tall: true } }; }
 
-// Redraws every frame while the drawer is open (hundredths of a second).
-function useNow() {
+/** Opens the stopwatch drawer (the top bar icon's action). */
+export function openStopwatch() { const s = stopwatchSheet(); openSheet(s.content, s.opts); }
+
+// The current time, redrawn every frame (hundredths of a second) or every `every` ms, while `on`.
+function useNow(on = true, every = 0) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
+    if (!on) return undefined;
+    setNow(Date.now());
+    if (every) {
+      const id = setInterval(() => setNow(Date.now()), every);
+      return () => clearInterval(id);
+    }
     let id;
     const tick = () => { setNow(Date.now()); id = requestAnimationFrame(tick); };
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, []);
+  }, [on]);
   return now;
+}
+
+/**
+ * The top bar's stopwatch button: the timer icon, and while the stopwatch runs the current lap time in green
+ * to its left, sliding out of the gap beside the title. Only this button redraws as the time ticks.
+ */
+export function StopwatchButton() {
+  useAppState();
+  const sw = getStopwatch();
+  const now = useNow(!!sw, 250); // whole seconds: four redraws a second is plenty
+  const v = APP.stopwatchView(sw, now);
+  return (
+    <button class={'icon swbutton' + (v ? ' on' : '')} aria-label="Stopwatch" onClick={openStopwatch}>
+      <span class="swmini" aria-hidden={!v}><span>{clock(v ? v.lapMs : 0)}</span></span>
+      <Icon name="timer" />
+    </button>
+  );
 }
 
 export function StopwatchSheet() {

@@ -1,5 +1,6 @@
 // The lap stopwatch as a Live Activity: "LAP n" above the big time since the lap began, then "Total" and the
-// time since the stopwatch started. Colors match the web app (app/src/styles/base.css).
+// time since the stopwatch started, both to the hundredth (the compact island: whole seconds). Colors match
+// the web app (app/src/styles/base.css).
 
 import ActivityKit
 import SwiftUI
@@ -12,6 +13,12 @@ private let dim = Color.white.opacity(0.55)
 /// Counts up from `start`, stopping at the activity's stale date.
 private func elapsed(_ start: Date, _ state: RestActivityAttributes.ContentState) -> Text {
     Text(timerInterval: start...max(start, state.staleDate), countsDown: false)
+}
+
+/// Counts up from `start` to the hundredth of a second, like the app's drawer ("01:23.45"). The system
+/// redraws it on its own; for the lock screen and the expanded island (the compact island has no room).
+private func precise(_ start: Date) -> Text {
+    Text(.currentDate, format: .stopwatch(startingAt: start))
 }
 
 private func lapLabel(_ state: RestActivityAttributes.ContentState) -> Text {
@@ -30,7 +37,7 @@ struct RestLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.leading) {
                     VStack(alignment: .leading, spacing: 2) {
                         lapLabel(state).font(.caption.weight(.semibold)).foregroundStyle(dim)
-                        elapsed(state.lapStart, state).font(.title2.weight(.semibold)).monospacedDigit()
+                        precise(state.lapStart).font(.title2.weight(.semibold)).monospacedDigit()
                             .foregroundStyle(accent)
                     }
                     .padding(.leading, 4)
@@ -41,7 +48,7 @@ struct RestLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack(spacing: 6) {
                         Text("Total")
-                        elapsed(state.start, state).monospacedDigit()
+                        precise(state.start).monospacedDigit()
                         Spacer(minLength: 0)
                     }
                     .font(.subheadline).foregroundStyle(dim)
@@ -66,11 +73,11 @@ private struct LockScreenView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             lapLabel(state).font(.caption.weight(.semibold)).foregroundStyle(dim)
-            elapsed(state.lapStart, state).font(.system(size: 34, weight: .semibold)).monospacedDigit()
+            precise(state.lapStart).font(.system(size: 34, weight: .semibold)).monospacedDigit()
                 .foregroundStyle(accent)
             HStack(spacing: 6) {
                 Text("Total")
-                elapsed(state.start, state).monospacedDigit()
+                precise(state.start).monospacedDigit()
                 Spacer(minLength: 0)
             }
             .font(.subheadline).foregroundStyle(dim)
